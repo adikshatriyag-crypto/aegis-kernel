@@ -27,3 +27,12 @@ ENV/
 .vscode/
 *.swp
 *.swo
+
+# Private founder outreach and applications
+leads.json
+sent_leads.json
+outreach.py
+YC_APPLICATION.md
+GEMINI.md
+.user_uploaded/
+scratch/
