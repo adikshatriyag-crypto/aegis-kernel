@@ -1,11 +1,11 @@
 """
 MCP (Model Context Protocol) Tool Call Protection with AegisKernel
-Designed for synergy with mcpgawk (tool identity verification + runtime blast radius containment)
+Pairs with mcpgawk (tool definition tracking + runtime blast radius containment)
 
 Flow:
-1. mcpgawk verifies tool identity & approval provenance.
+1. mcpgawk keeps approved tool definitions and holds calls when definitions change.
 2. AegisKernel evaluates deterministic process capability tokens (<0.016ms)
-   before any command touches the host OS or file system.
+   before any command touches the host OS or file system if a call runs anyway.
 """
 
 import sys
