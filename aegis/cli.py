@@ -55,6 +55,7 @@ class AgentSecurityVisitor(ast.NodeVisitor):
         self.findings = []
         self.has_aegis = False
         self.protected_functions = set()
+        self.current_function = None
 
     def visit_Import(self, node):
         for alias in node.names:
@@ -69,15 +70,32 @@ class AgentSecurityVisitor(ast.NodeVisitor):
 
     def visit_FunctionDef(self, node):
         # Check if function is decorated with @shield.protect_tool or @protect
+        is_protected = False
         for decorator in node.decorator_list:
             if isinstance(decorator, ast.Attribute) and decorator.attr in ("protect_tool", "wrap"):
-                self.protected_functions.add(node.name)
+                is_protected = True
             elif isinstance(decorator, ast.Name) and "protect" in decorator.id.lower():
-                self.protected_functions.add(node.name)
+                is_protected = True
+            elif isinstance(decorator, ast.Call):
+                if isinstance(decorator.func, ast.Attribute) and decorator.func.attr in ("protect_tool", "wrap"):
+                    is_protected = True
+                elif isinstance(decorator.func, ast.Name) and "protect" in decorator.func.id.lower():
+                    is_protected = True
+
+        if is_protected:
+            self.protected_functions.add(node.name)
+
+        prev_func = self.current_function
+        self.current_function = node.name
         self.generic_visit(node)
+        self.current_function = prev_func
 
     def visit_Call(self, node):
-        # Detect function calls
+        # If this call is inside a function that has @shield.protect_tool, it's contained!
+        if self.current_function and self.current_function in self.protected_functions:
+            self.generic_visit(node)
+            return
+
         func_name = None
         module_name = None
 
@@ -90,7 +108,6 @@ class AgentSecurityVisitor(ast.NodeVisitor):
 
         for rule_id, rule in VULNERABILITY_RULES.items():
             if func_name in rule["calls"]:
-                # Check module match
                 mod_match = False
                 if None in rule["modules"] and module_name is None:
                     mod_match = True
@@ -98,7 +115,6 @@ class AgentSecurityVisitor(ast.NodeVisitor):
                     mod_match = True
 
                 if mod_match:
-                    # Ignore if the call is in an aegis test or protected function
                     self.findings.append({
                         "file": self.filepath,
                         "line": node.lineno,
