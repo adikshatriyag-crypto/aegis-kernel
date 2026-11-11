@@ -1,0 +1,73 @@
+﻿<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="ConsolasFallback,Consolas,monospace" width="985px" height="530px" font-size="16px">
+<style>
+@font-face {
+src: local('Consolas'), local('Consolas Bold');
+font-family: 'ConsolasFallback';
+font-display: swap;
+-webkit-size-adjust: 109%;
+size-adjust: 109%;
+}
+.key {fill: #953800;}
+.value {fill: #0a3069;}
+.addColor {fill: #1a7f37;}
+.delColor {fill: #cf222e;}
+.cc {fill: #c2cfde;}
+text, tspan {white-space: pre;}
+</style>
+<rect width="985px" height="530px" fill="#f6f8fa" rx="15"/>
+<text x="15" y="30" fill="#24292f" class="ascii">
+  <tspan x="15" y="30">  mww        il||jj||j|i          ww  </tspan>
+  <tspan x="15" y="50">ww       ;|kpwMMM%%Mwppwh|i          p</tspan>
+  <tspan x="15" y="70">       ,|pm%@@@@%%%%%whkphh|i         </tspan>
+  <tspan x="15" y="90">      :pMM%@@@@@%Mmphhpkpmmhkj        </tspan>
+  <tspan x="15" y="110">      jM%@%Mmhkj|ii!::;;,,ipphl       </tspan>
+  <tspan x="15" y="130">     ,hmMm|!!!!::::;;,,``'':jhk`      </tspan>
+  <tspan x="15" y="150">      lww|::::::;;;;;,,,``''!jh;      </tspan>
+  <tspan x="15" y="170">       k|;:il|kj|!;;!l||!;,`'!l       </tspan>
+  <tspan x="15" y="190">       !j,;!||kjjl:,,ijki:,''!;       </tspan>
+  <tspan x="15" y="210">      :!!,;;:illi!:,``;:;`''',,       </tspan>
+  <tspan x="15" y="230">       !l,,;;:::::;`'''``'..':`       </tspan>
+  <tspan x="15" y="250">       ;!;,;;;;:ijl!:;`'''''`,'       </tspan>
+  <tspan x="15" y="270">        ;,,;;:illlii:;;;''''''        </tspan>
+  <tspan x="15" y="290">          ,;;:ili!!:,,;;`'''          </tspan>
+  <tspan x="15" y="310">           ;:::!!!!:;,```''           </tspan>
+  <tspan x="15" y="330">           ,::!!!!!!;````'            </tspan>
+  <tspan x="15" y="350">           ;:!!iljj|!;,`''            </tspan>
+  <tspan x="15" y="370">          .l!!!:!!!;,````;            </tspan>
+  <tspan x="15" y="390">           ,jl!!:!!;,`,:ll            </tspan>
+  <tspan x="15" y="410">       .     ll!!!!::!ljl             </tspan>
+  <tspan x="15" y="430">......'       ii!!iiill:      .  .  . </tspan>
+  <tspan x="15" y="450"> ......     wp:;:!!!:;;hmi       .  . </tspan>
+  <tspan x="15" y="470">    ...   ;wM%|,``;'';kk:'''          </tspan>
+  <tspan x="15" y="490">        '''`!kwl!:,`!ji`.....         </tspan>
+  <tspan x="15" y="510">                                      </tspan>
+</text>
+<text x="390" y="30" fill="#24292f">
+<tspan x="390" y="30">aditya@aegis</tspan> -â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”-â€”-
+<tspan x="390" y="50" class="cc">. </tspan><tspan class="key">OS</tspan>:<tspan class="cc"> ........................ </tspan><tspan class="value">Windows 11, Linux (Kernel Hardening)</tspan>
+<tspan x="390" y="70" class="cc">. </tspan><tspan class="key">Uptime</tspan>:<tspan class="cc"> .................... </tspan><tspan class="value">16 years (Solo Systems Builder)</tspan>
+<tspan x="390" y="90" class="cc">. </tspan><tspan class="key">Host</tspan>:<tspan class="cc"> ...................... </tspan><tspan class="value">AegisKernel (Zero-Trust Agent Sandbox)</tspan>
+<tspan x="390" y="110" class="cc">. </tspan><tspan class="key">Kernel</tspan>:<tspan class="cc"> .................... </tspan><tspan class="value">Deterministic Syscall Interceptor (&lt;0.016ms)</tspan>
+<tspan x="390" y="130" class="cc">. </tspan><tspan class="key">IDE</tspan>:<tspan class="cc"> ....................... </tspan><tspan class="value">VSCode, Cursor, Antigravity</tspan>
+<tspan x="390" y="150" class="cc">. </tspan>
+<tspan x="390" y="170" class="cc">. </tspan><tspan class="key">Languages</tspan>.<tspan class="key">Core</tspan>:<tspan class="cc"> ............ </tspan><tspan class="value">Python, C/C++, Rust, Assembly, Bash</tspan>
+<tspan x="390" y="190" class="cc">. </tspan><tspan class="key">Architecture</tspan>:<tspan class="cc"> .............. </tspan><tspan class="value">POSIX Interception, Capability Scopes</tspan>
+<tspan x="390" y="210" class="cc">. </tspan><tspan class="key">Defense</tspan>.<tspan class="key">Focus</tspan>:<tspan class="cc"> ............. </tspan><tspan class="value">Autonomous Agent Sandbox, Blast Radius Control</tspan>
+<tspan x="390" y="230" class="cc">. </tspan>
+<tspan x="390" y="250" class="cc">. </tspan><tspan class="key">Projects</tspan>.<tspan class="key">Primary</tspan>:<tspan class="cc"> .......... </tspan><tspan class="value">aegis-kernel (PyPI v0.6.1)</tspan>
+<tspan x="390" y="270" class="cc">. </tspan><tspan class="key">Ecosystem</tspan>.<tspan class="key">Pairs</tspan>:<tspan class="cc"> ............ </tspan><tspan class="value">mcpgawk (MCP Schema Audit &amp; Defense)</tspan>
+<tspan x="390" y="290" class="cc">. </tspan><tspan class="key">Status</tspan>:<tspan class="cc"> .................... </tspan><tspan class="value">Y Combinator (W27) &amp; Thiel Fellow Applicant</tspan>
+<tspan x="390" y="310" class="cc">. </tspan>
+<tspan x="390" y="330">- Contact</tspan> -â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”-â€”-
+<tspan x="390" y="350" class="cc">. </tspan><tspan class="key">Email</tspan>.<tspan class="key">Personal</tspan>:<tspan class="cc"> ............ </tspan><tspan class="value">adikshatriyag@gmail.com</tspan>
+<tspan x="390" y="370" class="cc">. </tspan><tspan class="key">Discord</tspan>:<tspan class="cc"> .................... </tspan><tspan class="value">@adityawebde</tspan>
+<tspan x="390" y="390" class="cc">. </tspan><tspan class="key">GitHub</tspan>:<tspan class="cc"> ..................... </tspan><tspan class="value">adikshatriyag-crypto</tspan>
+<tspan x="390" y="410" class="cc">. </tspan><tspan class="key">Web</tspan>.<tspan class="key">Sandbox</tspan>:<tspan class="cc"> ................ </tspan><tspan class="value">adikshatriyag-crypto.github.io/aegis-kernel</tspan>
+<tspan x="390" y="430" class="cc">. </tspan>
+<tspan x="390" y="450">- GitHub Stats</tspan> -â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”â€”-â€”-
+<tspan x="390" y="470" class="cc">. </tspan><tspan class="key">Repos</tspan>:<tspan class="cc"> .... </tspan><tspan class="value">1</tspan> | <tspan class="key">Stars</tspan>:<tspan class="cc"> ............ </tspan><tspan class="value">8 â­</tspan> | <tspan class="key">Forks</tspan>:<tspan class="cc"> . </tspan><tspan class="value">1</tspan>
+<tspan x="390" y="490" class="cc">. </tspan><tspan class="key">Clones</tspan>:<tspan class="cc"> .. </tspan><tspan class="value">54</tspan> | <tspan class="key">Visitors</tspan>:<tspan class="cc"> ......... </tspan><tspan class="value">97</tspan> | <tspan class="key">License</tspan>:<tspan class="cc"> </tspan><tspan class="value">MIT</tspan>
+<tspan x="390" y="510" class="cc">. </tspan><tspan class="key">PyPI</tspan>:<tspan class="cc"> .... </tspan><tspan class="value">pip install aegis-kernel</tspan>
+</text>
+</svg>
