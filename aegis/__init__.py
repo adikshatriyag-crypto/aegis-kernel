@@ -10,7 +10,7 @@ from aegis.core.policy import Capability, SecurityPolicy
 from aegis.core.audit import AuditLogger, AuditRecord
 from aegis.core.interceptor import Interceptor
 
-__version__ = "0.2.0"
+__version__ = "0.6.1"
 __all__ = [
     "AegisShield",
     "SecurityViolationException",
