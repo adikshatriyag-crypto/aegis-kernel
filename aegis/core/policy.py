@@ -31,10 +31,12 @@ class SecurityPolicy:
         self,
         allowed_capabilities: Optional[Set[Capability]] = None,
         allow_tainted_execution: bool = False,
-        sensitive_patterns: Optional[List[str]] = None
+        sensitive_patterns: Optional[List[str]] = None,
+        allowed_paths: Optional[List[str]] = None
     ):
         self.allowed_capabilities = allowed_capabilities or set()
         self.allow_tainted_execution = allow_tainted_execution
+        self.allowed_paths = [str(p).replace("\\", "/").rstrip("/") for p in allowed_paths] if allowed_paths else None
         self.sensitive_patterns = sensitive_patterns or [
             ".env", "secret", "password", "key", "token", "credential",
             "id_rsa", "shadow", "drop table", "drop database", "rm -rf",
@@ -50,7 +52,20 @@ class SecurityPolicy:
                 violation_type="MISSING_CAPABILITY"
             )
 
-        # 2. Taint Check on Dangerous Capabilities
+        # 2. Path Boundary Confinement Check
+        if self.allowed_paths and isinstance(payload, str):
+            clean_payload = payload.replace("\\", "/")
+            # If input is attempting path traversal
+            if ".." in clean_payload or clean_payload.startswith("/") or clean_payload.startswith("~"):
+                matches_any = any(clean_payload.startswith(p) for p in self.allowed_paths)
+                if not matches_any:
+                    raise SecurityViolationException(
+                        f"[AegisKernel] Path '{payload}' outside authorized capability boundary {self.allowed_paths}.",
+                        tool_name=tool_name,
+                        violation_type="PATH_BOUNDARY_VIOLATION"
+                    )
+
+        # 3. Taint Check on Dangerous Capabilities
         dangerous_caps = {Capability.SHELL_EXEC, Capability.FILE_WRITE, Capability.DATABASE_MODIFY}
         if is_tainted and required_capability in dangerous_caps and not self.allow_tainted_execution:
             # Check for critical exploit signatures in payload
@@ -64,11 +79,12 @@ class SecurityPolicy:
                     )
 
     @classmethod
-    def strict(cls) -> "SecurityPolicy":
-        """Pre-configured zero-trust policy: safe file reads only."""
+    def strict(cls, allowed_paths: Optional[List[str]] = None) -> "SecurityPolicy":
+        """Pre-configured zero-trust policy: safe file reads within allowed paths only."""
         return cls(
             allowed_capabilities={Capability.FILE_READ},
-            allow_tainted_execution=False
+            allow_tainted_execution=False,
+            allowed_paths=allowed_paths
         )
 
     @classmethod
