@@ -35,8 +35,11 @@ agency_leads.json
 agency_outreach.py
 outreach.py
 check_inbox.py
+fast_inbox.py
 check_sent.py
 read_replies.py
+read_skool.py
+parse_skool_html.py
 audit_report.html
 YC_APPLICATION.md
 GEMINI.md
