@@ -41,6 +41,7 @@ read_replies.py
 read_skool.py
 parse_skool_html.py
 send_melaya_reply.py
+send_moshe_email.py
 audit_report.html
 YC_APPLICATION.md
 GEMINI.md
