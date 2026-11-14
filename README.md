@@ -4,8 +4,8 @@
 
 [![CI Security Audit](https://github.com/adikshatriyag-crypto/aegis-kernel/actions/workflows/security_audit.yml/badge.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel/actions)
 [![PyPI version](https://img.shields.io/badge/PyPI-v0.6.1-blue.svg)](https://pypi.org/project/aegis-kernel/)
-[![Git Clones](https://img.shields.io/badge/Git%20Clones-178%2B-blue.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel)
-[![Unique Engineers](https://img.shields.io/badge/Unique%20Cloners-75%2B%20engineers-emerald.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel)
+[![Git Clones](https://img.shields.io/badge/Git%20Clones-182%2B-blue.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel)
+[![Unique Engineers](https://img.shields.io/badge/Unique%20Cloners-79%2B%20engineers-emerald.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![Latency Overhead](https://img.shields.io/badge/Latency-%3C0.016ms-purple.svg)]()
