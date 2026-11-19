@@ -4,6 +4,7 @@
 
 [![CI Security Audit](https://github.com/adikshatriyag-crypto/aegis-kernel/actions/workflows/security_audit.yml/badge.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel/actions)
 [![PyPI version](https://img.shields.io/badge/PyPI-v0.6.1-blue.svg)](https://pypi.org/project/aegis-kernel/)
+[![Agensi Skill](https://img.shields.io/badge/Agensi-Skill%20Live-6366f1.svg)](https://www.agensi.io/skills/aegis-kernel-guard)
 [![Git Clones](https://img.shields.io/badge/Git%20Clones-182%2B-blue.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel)
 [![Unique Engineers](https://img.shields.io/badge/Unique%20Cloners-79%2B%20engineers-emerald.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -13,7 +14,7 @@
 ---
 
 > 🚀 **Building Autonomous Agents?** AegisKernel is free and open-source on PyPI.  
-> 🔗 **[Try the Live Web Sandbox (No install needed) →](https://adikshatriyag-crypto.github.io/aegis-kernel/)** | **[PyPI Package](https://pypi.org/project/aegis-kernel/)** | **[Report an Issue](https://github.com/adikshatriyag-crypto/aegis-kernel/issues)**
+> 🔗 **[Try the Live Web Sandbox (No install needed) →](https://adikshatriyag-crypto.github.io/aegis-kernel/)** | **[PyPI Package](https://pypi.org/project/aegis-kernel/)** | **[Agensi Skill (Claude Code & Cursor)](https://www.agensi.io/skills/aegis-kernel-guard)** | **[Report an Issue](https://github.com/adikshatriyag-crypto/aegis-kernel/issues)**
 
 ---
 
@@ -124,10 +125,16 @@ Latency Overhead                 | +800ms (LLM)     | <0.016ms (Deterministic)
 
 ## 💻 2-Line Drop-In Integration
 
-Install via PyPI:
+### Option A: Python Package (PyPI)
 ```bash
 pip install aegis-kernel
 ```
+
+### Option B: Claude Code, Cursor & Copilot Skill (Agensi)
+If you are running agent workflows in Claude Code, Cursor, or Codex CLI, you can load the zero-trust guard skill directly:
+
+[![Agensi Skill](https://img.shields.io/badge/Agensi-aegis--kernel--guard-6366f1.svg?style=for-the-badge)](https://www.agensi.io/skills/aegis-kernel-guard)
+* [Get `aegis-kernel-guard` on Agensi →](https://www.agensi.io/skills/aegis-kernel-guard)
 
 ### Universal Tool Protection:
 ```python
