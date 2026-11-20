@@ -1,0 +1,6 @@
+# Hide HTML demo/sandbox files from GitHub language stats
+# AegisKernel is a Python systems security runtime — not a web project
+
+*.html linguist-detectable=false
+demo.html linguist-vendored=true
+index.html linguist-vendored=true
