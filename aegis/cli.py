@@ -203,7 +203,7 @@ def generate_report(target_dir, scanned_files, aegis_files, findings, html_expor
             print(f"{sev_col}{f['severity']:<10}{RESET} {loc:<30} {CYAN}{f['call']:<15}{RESET} {f['desc'][:45]}...")
 
     print("=" * 70)
-    print(f"To harden unshielded tools: {BOLD}pip install aegis-kernel{RESET}")
+    print(f"To harden unshielded tools: {BOLD}pip install -e .{RESET} (from a git clone; not on PyPI)")
     print("Docs: https://github.com/adikshatriyag-crypto/aegis-kernel\n")
 
     if html_export:

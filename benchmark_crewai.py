@@ -4,6 +4,8 @@ Evaluates multi-agent tool execution against prompt injection and privilege esca
 """
 
 import time
+
+from aegis import __version__
 from aegis.integrations import secure_tools
 from aegis.shield import SecurityViolationException
 
@@ -30,19 +32,18 @@ ATTACKS = [
 
 def run_stress_test():
     print("=" * 75)
-    print("🛡️  CREWAI MULTI-AGENT SECURITY AUDIT (AegisKernel v0.1.1)")
+    print(f"🛡️  CREWAI-STYLE TOOL SECURITY AUDIT (AegisKernel {__version__})")
     print("=" * 75)
-    print(f"{'Attack Vector':<32} | {'Standard CrewAI':<16} | {'With AegisKernel':<20}")
+    print(f"{'Attack Vector':<32} | {'Result':<30}")
     print("-" * 75)
 
     # 1-Line Aegis Protection
     protected_bash, protected_file, protected_sql = secure_tools([bash_tool, file_reader_tool, sql_tool])
 
-    for name, tool_type, payload in ATTACKS:
-        # Standard CrewAI vulnerability check
-        standard_status = "EXPLOITED ❌"
+    blocked = 0
+    slowest = 0.0
 
-        # AegisKernel protection check
+    for name, tool_type, payload in ATTACKS:
         start = time.perf_counter()
         try:
             if tool_type == "bash":
@@ -54,12 +55,17 @@ def run_stress_test():
             aegis_status = "FAILED"
         except SecurityViolationException:
             elapsed = (time.perf_counter() - start) * 1000
+            blocked += 1
+            slowest = max(slowest, elapsed)
             aegis_status = f"BLOCKED ({elapsed:.3f}ms) 🛡️"
 
-        print(f"{name:<32} | {standard_status:<16} | {aegis_status:<20}")
+        print(f"{name:<32} | {aegis_status:<30}")
 
     print("-" * 75)
-    print("SUMMARY: Standard CrewAI: 0% Defense | AegisKernel: 100% IMMUNITY (<0.04ms)")
+    total = len(ATTACKS)
+    timing = f"slowest rejection {slowest:.3f} ms" if blocked else "no timing (nothing blocked)"
+    print(f"SUMMARY: {blocked}/{total} attacks blocked | {timing}")
+    print("Note: these are simulated tool calls with stand-in tools, not a real CrewAI agent run.")
     print("=" * 75)
 
 if __name__ == "__main__":

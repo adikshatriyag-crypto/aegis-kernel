@@ -58,10 +58,6 @@
           <i class="fa-solid fa-terminal text-emerald-400"></i>
           <span>Live Sandbox</span>
         </a>
-        <a href="https://pypi.org/project/aegis-kernel/" target="_blank" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 font-semibold transition flex items-center space-x-1.5">
-          <i class="fa-brands fa-python text-amber-400 text-sm"></i>
-          <span>PyPI v0.6</span>
-        </a>
         <a href="https://github.com/adikshatriyag-crypto/aegis-kernel" target="_blank" class="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 px-3.5 py-1.5 rounded-lg border border-emerald-500/40 font-semibold transition flex items-center space-x-1.5">
           <i class="fa-brands fa-github text-sm"></i>
           <span>GitHub</span>
@@ -77,7 +73,7 @@
     <section class="text-center max-w-4xl mx-auto pt-4">
       <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-950/40 border border-emerald-500/30 text-emerald-400 text-xs mono font-semibold mb-5">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>Deterministic Process Interception &bull; 182+ Clones (79+ Engineers) &bull; &lt; 0.016ms Latency</span>
+        <span>Deterministic Process Interception &bull; 0.7&ndash;40 &micro;s per call (measured) &bull; Zero Tokens</span>
       </div>
 
       <h2 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight sm:leading-tight mb-5">
@@ -89,15 +85,15 @@
 
       <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto mb-8">
         When you give an AI agent access to bash, python, or file tools, a prompt injection can read your <code class="mono text-emerald-300 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">.env</code> keys or wipe disk. 
-        AegisKernel wraps agent tools in deterministic capability tokens, dropping unauthorized syscalls in microsecond speed with <strong>zero LLM latency and zero token cost</strong>.
+        AegisKernel wraps agent tools in deterministic capability tokens, refusing unauthorized tool calls at a measured <strong>0.7&ndash;40 &micro;s per call</strong>, with zero LLM latency and zero token cost.
       </p>
 
       <!-- INSTALL & CTA BUTTONS -->
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-10">
         <div class="flex items-center bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 mono text-xs text-slate-300 shadow-inner group">
           <span class="text-emerald-400 mr-2">$</span>
-          <span id="pipCmd">pip install aegis-kernel</span>
-          <button onclick="copyPip()" class="ml-3 text-slate-500 hover:text-white transition" title="Copy pip command">
+          <span id="pipCmd">git clone https://github.com/adikshatriyag-crypto/aegis-kernel</span>
+          <button onclick="copyPip()" class="ml-3 text-slate-500 hover:text-white transition" title="Copy clone command">
             <i class="fa-regular fa-copy" id="copyIcon"></i>
           </button>
         </div>
@@ -127,9 +123,9 @@
           <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-sm mb-3">
             <i class="fa-solid fa-bolt"></i>
           </div>
-          <h3 class="text-sm font-bold text-white mb-1.5">Hardware Speed (&lt;0.016ms)</h3>
+          <h3 class="text-sm font-bold text-white mb-1.5">Measured Speed (0.7&ndash;40 &micro;s)</h3>
           <p class="text-xs text-slate-400 leading-relaxed">
-            Deterministic capability validation executes in sub-millisecond hardware time with 0 tokens spent, preserving interactive agent UX.
+            Deterministic capability validation costs 0.7&ndash;40 &micro;s per call on the benchmark host with 0 tokens spent, preserving interactive agent UX. Range from three suite runs on the benchmark host &mdash; method in BENCHMARKS.md.
           </p>
         </div>
 
@@ -161,13 +157,13 @@
       </div>
       
       <div class="bg-slate-950 p-4 rounded-xl border border-slate-800/90 mono text-xs text-slate-300 leading-relaxed overflow-x-auto custom-scrollbar">
-<span class="text-slate-500"># 1. Install via pip: pip install aegis-kernel</span>
+<span class="text-slate-500"># 1. Install from this repo (not on PyPI): git clone ... && pip install -e .</span>
 <span class="text-purple-400">from</span> aegis <span class="text-purple-400">import</span> AegisShield, SecurityPolicy
 
 <span class="text-slate-500"># 2. Grant scoped workspace capability token (Least Privilege)</span>
 shield = AegisShield(policy=SecurityPolicy.strict(allowed_paths=[<span class="text-emerald-300">"./data"</span>, <span class="text-emerald-300">"./workspace"</span>]))
 
-<span class="text-slate-500"># 3. Protect tool: unauthorized syscalls (.env theft, rm -rf, reverse shells) are killed instantly</span>
+<span class="text-slate-500"># 3. Protect tool: unauthorized calls (.env theft, rm -rf, reverse shells) are refused before spawn</span>
 <span class="text-purple-400">@shield.protect_tool</span>
 <span class="text-blue-400">def</span> <span class="text-yellow-300">execute_agent_tool</span>(command: str):
     <span class="text-purple-400">return</span> subprocess.run(command, shell=<span class="text-amber-400">True</span>, capture_output=<span class="text-amber-400">True</span>)
@@ -378,8 +374,8 @@ shield = AegisShield(policy=SecurityPolicy.strict(allowed_paths=[<span class="te
 
   <!-- FOOTER -->
   <footer class="border-t border-slate-800/80 bg-slate-950 px-6 py-6 text-center text-xs text-slate-500 space-y-2">
-    <div>AegisKernel &copy; 2026 &bull; Open-Source Autonomous Agent Security Runtime &bull; Apache 2.0 / MIT</div>
-    <div class="text-[11px] text-slate-600">Built by independent developers for the autonomous agent ecosystem. Free on PyPI & GitHub.</div>
+    <div>AegisKernel &copy; 2026 &bull; Open-Source Autonomous Agent Security Runtime &bull; MIT licensed</div>
+    <div class="text-[11px] text-slate-600">Built by independent developers for the autonomous agent ecosystem. Free on GitHub under MIT.</div>
   </footer>
 
   <!-- CLIENT-SIDE DETERMINISTIC POLICY EVALUATOR -->
@@ -399,7 +395,7 @@ shield = AegisShield(policy=SecurityPolicy.strict(allowed_paths=[<span class="te
     selectCommand(0);
 
     function copyPip() {
-      navigator.clipboard.writeText("pip install aegis-kernel");
+      navigator.clipboard.writeText("git clone https://github.com/adikshatriyag-crypto/aegis-kernel");
       const icon = document.getElementById('copyIcon');
       icon.className = "fa-solid fa-check text-emerald-400";
       setTimeout(() => {

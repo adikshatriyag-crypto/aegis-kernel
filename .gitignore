@@ -47,3 +47,36 @@ YC_APPLICATION.md
 GEMINI.md
 .user_uploaded/
 scratch/
+
+# Scraped lead lists, outreach batches and one-off debug scripts.
+# These are not part of the library and must never be published.
+check_*.py
+scrape_*.py
+send_*.py
+find_*.py
+inspect_*.py
+parse_*.py
+debug_*.py
+dispatch_*.py
+select_15_*.py
+verify_batch*.py
+verify_log.py
+get_hn_*.py
+quick_inbox.py
+read_yc_*.py
+extract_yc_*.py
+filter_pasted_*.py
+search_cla_*.py
+yc_batch*.py
+yc_batch*.json
+yc_night_engine.py
+batch4_targets.json
+fresh_pasted_yc.json
+pasted_yc_*.json
+test_dp.py
+test_json_extract.py
+test_data_page.py
+aegis-kernel-guard.zip
+
+# Unrelated side project living in this folder (separate repo, not aegis-kernel)
+omniflow-saas/

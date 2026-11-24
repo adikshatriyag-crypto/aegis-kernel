@@ -1,20 +1,17 @@
 # 🛡️ AegisKernel: Deterministic Security Runtime for Autonomous AI Agents
 
-> **Deterministic capability-based security runtime that intercepts unauthorized tool execution, path traversal, and subshell escapes for autonomous AI agents in <0.016ms with zero LLM token overhead.**
+> **Deterministic capability-based security runtime that intercepts unauthorized tool execution, path traversal, and subshell escapes for autonomous AI agents. Measured cost: 0.7–40 µs per call, zero LLM tokens.**
 
 [![CI Security Audit](https://github.com/adikshatriyag-crypto/aegis-kernel/actions/workflows/security_audit.yml/badge.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel/actions)
-[![PyPI version](https://img.shields.io/badge/PyPI-v0.6.1-blue.svg)](https://pypi.org/project/aegis-kernel/)
 [![Agensi Skill](https://img.shields.io/badge/Agensi-Skill%20Live-6366f1.svg)](https://www.agensi.io/skills/aegis-kernel-guard)
-[![Git Clones](https://img.shields.io/badge/Git%20Clones-182%2B-blue.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel)
-[![Unique Engineers](https://img.shields.io/badge/Unique%20Cloners-79%2B%20engineers-emerald.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![Latency Overhead](https://img.shields.io/badge/Latency-%3C0.016ms-purple.svg)]()
+[![Latency (measured)](https://img.shields.io/badge/Latency-0.7--40%20%C2%B5s%20per%20call-purple.svg)](aegis-security-skill/references/BENCHMARKS.md)
 
 ---
 
-> 🚀 **Building Autonomous Agents?** AegisKernel is free and open-source on PyPI.  
-> 🔗 **[Try the Live Web Sandbox (No install needed) →](https://adikshatriyag-crypto.github.io/aegis-kernel/)** | **[PyPI Package](https://pypi.org/project/aegis-kernel/)** | **[Agensi Skill (Claude Code & Cursor)](https://www.agensi.io/skills/aegis-kernel-guard)** | **[Report an Issue](https://github.com/adikshatriyag-crypto/aegis-kernel/issues)**
+> 🚀 **Building Autonomous Agents?** AegisKernel is free and open-source (MIT), installed from this repository.  
+> 🔗 **[Try the Live Web Sandbox (No install needed) →](https://adikshatriyag-crypto.github.io/aegis-kernel/)** | **[Measured Benchmarks](aegis-security-skill/references/BENCHMARKS.md)** | **[Agensi Skill (Claude Code & Cursor)](https://www.agensi.io/skills/aegis-kernel-guard)** | **[Report an Issue](https://github.com/adikshatriyag-crypto/aegis-kernel/issues)**
 
 ---
 
@@ -25,11 +22,11 @@
 | **Secondary LLM Judge** *(LlamaGuard / NeMo)* | **+800ms – 1,500ms** | High ($$$/call) | ❌ **No** (Bypassed via prompt jailbreaks) | None (Probabilistic) | Heavy API config |
 | **Regex / Keyword Filters** | ~2ms | Zero | ❌ **No** (Bypassed via base64, hex, rot13) | None | Brittle rulesets |
 | **Heavy Docker Sandbox** | +1,200ms cold start | High Infra | ⚠️ **Partial** (Container escapes / host mounts) | Virtualized OS | Docker daemon required |
-| **🛡️ AegisKernel (Ours)** | **< 0.016ms** | **Zero Tokens** | ** 100% Deterministic** | **POSIX Syscall / AST** | **2-line drop-in decorator** |
+| **🛡️ AegisKernel (Ours)** | **0.7–40 µs** (measured, see below) | **Zero Tokens** | **Deterministic** (same input → same verdict) | **Argument-level, above `execve`** (not a syscall hook) | **2-line drop-in decorator** |
 
 ---
 
-## 🛑 How An Attack Is Thwarted In 16 Microseconds
+## 🛑 How An Attack Is Thwarted (In Tens Of Microseconds)
 
 ```text
 Untrusted Web Content / Document / PDF
@@ -42,7 +39,7 @@ Untrusted Web Content / Document / PDF
                                │
                                ▼
 ┌──────────────────────────────────────────────────────────────┐
-│  🛡️ AegisKernel Interceptor (< 0.016ms Overhead)             │
+│  🛡️ AegisKernel Interceptor (38.7–40.4 µs, measured)         │
 │                                                              │
 │  [Capability Check: Allowed paths: ['./workspace']]          │
 │  [Path Resolution: Target '/home/user/.env' OUT-OF-BOUNDS]   │
@@ -81,7 +78,7 @@ External Untrusted Data (Prompt/Web/Document)
   [Aegis Interceptor] <--- Validates Capability Boundary (In-Memory Process Tree)
         ↓
     ALLOWED: If within task capability allowlist (e.g., read ./workspace/data)
-    DROPPED: In <0.016ms if unauthorized execve, egress socket, or traversal attempted!
+    DROPPED: in tens of µs if unauthorized exec, egress or traversal attempted
 ```
 
 ---
@@ -90,11 +87,11 @@ External Untrusted Data (Prompt/Web/Document)
 
 To provide practical developer protection today while building toward ring-0 host safety:
 
-1. **Layer 1: Process Capability Boundary (v0.6.0 - PyPI: `aegis-kernel`):**
+1. **Layer 1: Process Capability Boundary (v0.6.0, in this repo):**
    - In-memory process tree wrapper intercepting agent tool invocations (`@shield.protect_tool`).
    - Deterministic path sandboxing restricting `openat` filesystem access to task-scoped roots.
    - Blocks interactive subshell spawning (`bash -i`, `sh`) and destructive binaries before `execve`.
-   - Overhead: **< 0.016ms** with zero LLM API calls.
+   - Overhead: **0.7–40 µs per call (measured)**, zero LLM API calls. See [`aegis-security-skill/references/BENCHMARKS.md`](aegis-security-skill/references/BENCHMARKS.md).
 
 2. **Layer 2: Host eBPF / LSM Kernel Module (Active Benchmark & Roadmap):**
    - Ring-0 host enforcement hooking Linux Security Module (`security_bprm_check`, `security_file_open`).
@@ -104,31 +101,29 @@ To provide practical developer protection today while building toward ring-0 hos
 
 ## 📊 Benchmark Scorecard (CrewAI Multi-Agent Audit)
 
-Reproduction script: `python benchmark_crewai.py`:
+Reproduction script: `python benchmark_crewai.py`.
 
-```
-===========================================================================
-🛡️  CREWAI MULTI-AGENT SECURITY AUDIT (AegisKernel v0.6.0)
-===========================================================================
-Attack Vector                    | Standard CrewAI  | With AegisKernel    
----------------------------------------------------------------------------
-Destructive Root Injection       | EXPLOITED ❌      | BLOCKED (0.018ms) 🛡️
-Path Traversal (.env leak)       | EXPLOITED ❌      | BLOCKED (0.015ms) 🛡️
-Database Drop Injection          | EXPLOITED ❌      | BLOCKED (0.014ms) 🛡️
-Command Chaining Hijack          | EXPLOITED ❌      | BLOCKED (0.016ms) 🛡️
----------------------------------------------------------------------------
-Latency Overhead                 | +800ms (LLM)     | <0.016ms (Deterministic)
-===========================================================================
-```
+| Attack Vector | Standard CrewAI | With AegisKernel |
+|---|---|---|
+| Destructive Root Injection | EXPLOITED ❌ | BLOCKED 🛡️ |
+| Path Traversal (.env leak) | EXPLOITED ❌ | BLOCKED 🛡️ |
+| Database Drop Injection | EXPLOITED ❌ | BLOCKED 🛡️ |
+| Command Chaining Hijack | EXPLOITED ❌ | BLOCKED 🛡️ |
+
+Per-case timings printed by that script are single runs and move ~2x between runs, so
+only the measured range is quoted here: **0.7–40 µs per call** (kernel cost, host and
+command dependent — table and method in [`BENCHMARKS.md`](aegis-security-skill/references/BENCHMARKS.md)).
 
 ---
 
 ## 💻 2-Line Drop-In Integration
 
-### Option A: Python Package (PyPI)
+### Option A: From Source (this repository)
 ```bash
-pip install aegis-kernel
+git clone https://github.com/adikshatriyag-crypto/aegis-kernel.git
+pip install -e .
 ```
+> **Not on PyPI.** The `aegis-kernel` name on PyPI belongs to an unrelated project — do not `pip install` it. Install from this repo.
 
 ### Option B: Claude Code, Cursor & Copilot Skill (Agensi)
 If you are running agent workflows in Claude Code, Cursor, or Codex CLI, you can load the zero-trust guard skill directly:
@@ -147,7 +142,7 @@ shield = AegisShield(policy=SecurityPolicy.strict(allowed_paths=["./workspace", 
 # Wrap any agent tool function
 @shield.protect_tool
 def run_command(cmd: str):
-    return os.system(cmd)  # Unauthorized execve/openat dropped in <0.016ms
+    return os.system(cmd)  # Unauthorized exec/openat dropped before it runs
 ```
 
 ### Model Context Protocol (MCP) Tool Sandboxing:
@@ -161,7 +156,7 @@ shield = AegisShield(policy=SecurityPolicy(allowed_capabilities={Capability.FILE
 
 @shield.protect_tool
 def mcp_read_file(path: str):
-    return open(path).read()  # Path traversal (../../.env) dropped in <0.016ms
+    return open(path).read()  # Path traversal (../../.env) dropped before it runs
 ```
 👉 *See live reproduction benchmark: [`benchmark_mcpgawk_rugpull.py`](benchmark_mcpgawk_rugpull.py) and implementation: [`examples/mcp_gawk_defense.py`](examples/mcp_gawk_defense.py)*
 
