@@ -1,0 +1,7 @@
+# 22MB portable CPython used only to run the suite on a host without Python.
+.tools/
+# Chat attachments copied into the workspace by the editor.
+.cloud-attachments/
+.freebuff/
+__pycache__/
+*.py[cod]
