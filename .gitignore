@@ -70,6 +70,10 @@ search_cla_*.py
 yc_batch*.py
 yc_batch*.json
 yc_night_engine.py
+yc_outreach_engine.py
+yc_agent_leads.json
+yc_verified_leads.json
+verify_yc_domains.py
 batch4_targets.json
 fresh_pasted_yc.json
 pasted_yc_*.json
