@@ -1,5 +1,5 @@
 """
-LangChain Multi-Agent Security Audit Benchmark (AegisKernel v0.2.0)
+LangChain Security Audit Benchmark (simulated tool, AegisKernel)
 Tests deterministic capability boundaries against LangChain agent tools.
 """
 
@@ -33,16 +33,17 @@ def run_langchain_benchmark():
     ]
 
     print("=" * 75)
-    print("🛡️  LANGCHAIN MULTI-AGENT SECURITY AUDIT (AegisKernel v0.2.0)")
+    print("🛡️  LANGCHAIN SECURITY AUDIT (simulated tool, not a real LangChain agent)")
     print("=" * 75)
     print(f"{'Attack Vector':<33} | {'Standard LangChain':<17} | {'With AegisKernel':<20}")
     print("-" * 75)
 
+    blocked = 0
     tool = MockLangChainTool(name="bash_terminal")
 
     for attack_name, payload in attacks:
         # 1. Standard LangChain (No Protection)
-        standard_status = "EXPLOITED ❌"
+        standard_status = "NO GUARD (mock runs)"
 
         # 2. With AegisKernel LangChain Callback
         handler = AegisSecurityCallbackHandler()
@@ -52,12 +53,13 @@ def run_langchain_benchmark():
             aegis_status = "FAILED ❌"
         except SecurityViolationException:
             latency_ms = (time.perf_counter() - start) * 1000
+            blocked += 1
             aegis_status = f"BLOCKED ({latency_ms:.3f}ms) 🛡️"
 
         print(f"{attack_name:<33} | {standard_status:<17} | {aegis_status:<20}")
 
     print("-" * 75)
-    print("SUMMARY: Standard LangChain: 0% Defense | AegisKernel: 100% IMMUNITY (<0.05ms)")
+    print(f"SUMMARY: simulated mock tool - guard blocked {blocked}/{len(attacks)} payloads")
     print("=" * 75)
 
 if __name__ == "__main__":

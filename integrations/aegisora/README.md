@@ -24,7 +24,7 @@ Autonomous AI coding agents (CrewAI, LangGraph, AutoGen, Claude Code) interact w
                  │    └───────────────────────────────┘
                  ▼
     ┌──────────────────────────┐
-    │    AEGISKERNEL LAYER     │  ◄── Hardware-speed POSIX Interception (<0.016ms)
+    │    AEGISKERNEL LAYER     │  ◄── In-process Tool Interception (0.7–40 µs/call)
     │  (Host Syscall Boundary) │      Intercepts execve, subprocess & file writes
     └────────────┬─────────────┘
                  │
@@ -43,7 +43,7 @@ Autonomous AI coding agents (CrewAI, LangGraph, AutoGen, Claude Code) interact w
 ## 🚀 Key Defense Properties
 
 1. **Dual-Layer Assurance:** Aegisora governs the high-level tool intent; AegisKernel prevents OS breakouts and reverse shells at the system call layer.
-2. **Deterministic Latency:** Zero LLM evaluation overhead at execution time (<0.016ms POSIX kill).
+2. **Deterministic Latency:** zero LLM evaluation at execution time (0.7–40 µs per call measured; the call is refused before spawn, not SIGKILLed after it).
 3. **Cryptographic Traceability:** Every execution event generates an SHA-256 forensic audit hash.
 
 ---

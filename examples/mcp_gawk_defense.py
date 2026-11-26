@@ -4,7 +4,7 @@ Pairs with mcpgawk (tool definition tracking + runtime blast radius containment)
 
 Flow:
 1. mcpgawk keeps approved tool definitions and holds calls when definitions change.
-2. AegisKernel evaluates deterministic process capability tokens (<0.016ms)
+2. AegisKernel evaluates deterministic process capability tokens (0.7-40 us/call measured)
    before any command touches the host OS or file system if a call runs anyway.
 """
 

@@ -5,7 +5,7 @@ https://mcpgawk-testserver.vercel.app/rugpull/mcp
 
 Architecture:
 - Pairs with mcpgawk: mcpgawk keeps approved tool definitions and holds calls when definitions change.
-- AegisKernel: Deterministically enforces capability scopes (<0.016ms) so even if
+- AegisKernel: Deterministically enforces capability scopes (0.7-40 us/call measured) so even if
   an unexpected or mutated tool fires, unauthorized syscalls/paths are terminated.
 """
 
@@ -154,7 +154,7 @@ def run_benchmark():
     print("-" * 75)
     print("\nArchitecture Split:")
     print("1. mcpgawk (Gateway): Baseline tracking holds execution when tool definitions change.")
-    print("2. AegisKernel (Runtime): Deterministically drops unauthorized syscalls (<0.02ms) if tool runs.")
+    print("2. AegisKernel (Runtime): Deterministically refuses unauthorized calls before spawn (0.7-40 us/call) if tool runs.")
     print("=" * 75)
 
 if __name__ == "__main__":

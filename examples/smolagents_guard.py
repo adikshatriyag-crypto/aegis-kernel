@@ -1,6 +1,6 @@
 """
 Hugging Face smolagents Runtime Defense with AegisKernel
-Confines CodeAgent Python execution to secure capability scopes (<0.016ms).
+Confines CodeAgent Python execution to secure capability scopes (0.7-40 us/call measured).
 
 Prevents:
 - Host filesystem exfiltration (reading .env, SSH keys)

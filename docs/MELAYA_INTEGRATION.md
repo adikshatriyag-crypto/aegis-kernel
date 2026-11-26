@@ -9,7 +9,7 @@
 Melaya enables builders to create production AI agents that automate complex workflows and call external tools (APIs, filesystem operations, code runners). 
 
 **AegisKernel** provides the zero-overhead capability sandbox:
-- Evaluates tool execution at the OS/process boundary in **<0.016ms**.
+- Evaluates tool calls at the process boundary in **0.7–40 µs per call (measured)**.
 - Eliminates secondary LLM check latency (zero extra API cost).
 - Conforms to POSIX least-privilege principles (Capability-Based Security).
 
@@ -27,7 +27,7 @@ Melaya enables builders to create production AI agents that automate complex wor
 ┌─────────────────────────────────────────────────────────────┐
 │                 AegisKernel Interceptor                     │
 │   Checks Capability Tokens & Scoped Path Boundaries         │
-│   Latency Overhead: < 0.016ms | Zero LLM Tokens             │
+│   Latency Overhead: 0.7–40 µs | Zero LLM Tokens            │
 └──────────────┬──────────────────────────────┬───────────────┘
                │ (Allowed)                    │ (Unauthorized)
                ▼                              ▼
@@ -71,7 +71,7 @@ try:
     # Adversary attempts to overwrite ~/.ssh/id_rsa or escape sandbox
     melaya_file_writer(taint("~/.ssh/id_rsa"), "injected_key")
 except Exception as e:
-    # AegisKernel terminates the operation in <0.016ms before filesystem openat
+    # AegisKernel refuses it before the write, in tens of microseconds
     print(f"[BLOCKED] Blast radius contained: {e}")
 ```
 

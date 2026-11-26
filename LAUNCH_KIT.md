@@ -15,19 +15,19 @@ Show HN: AegisKernel – Zero-Trust deterministic security runtime for AI agents
 ```
 Hi HN, I'm Aditya (16). Over the past few weeks, I’ve been testing autonomous AI agents (CrewAI, LangChain) against prompt injection and tool-hijacking attacks.
 
-The core problem: Most agent security relies on LLM-based guardrails (asking another LLM if a prompt is malicious). In our tests, secondary LLMs fail over 80% of adversarial payloads (Base64 cloaking, path traversal, indirect prompt injection).
+The core problem: Most agent security relies on LLM-based guardrails (asking another LLM if a prompt is malicious). Secondary-LLM guardrails are widely reported to miss encoded payloads (base64, indirect injection); I have not run that comparison as a controlled benchmark myself.
 
 I built AegisKernel (https://github.com/adikshatriyag-crypto/aegis-kernel) – an open-source, deterministic, capability-based interception runtime that sits at the tool/syscall boundary:
 
 1. Taint Tracking: All external data (user inputs, scraped pages, emails) is marked as TaintedString. Taint propagates deterministically across string concatenations, slicing, and formatting.
 2. Capability Matrix: Tools declare required capabilities (SHELL_EXEC, FILE_WRITE, DATABASE_MODIFY). Tainted inputs attempting dangerous syscalls are killed before reaching the OS.
-3. Sub-0.05ms Latency: Hardware-speed interception with zero LLM API calls.
+3. Measured latency: 0.7–40 µs per call (full range and method in BENCHMARKS.md), in-process, zero LLM API calls.
 4. Tamper-evident Audit Trail: Every blocked exploit is cryptographically signed with SHA-256 HMAC.
 
 Interactive Web Sandbox:
 https://adikshatriyag-crypto.github.io/aegis-kernel/
 
-Benchmark vs CrewAI and LangChain (100% blocked vs 0% standard defense):
+Benchmark scorecard (simulated tool calls, 4/4 blocked):
 https://github.com/adikshatriyag-crypto/aegis-kernel#benchmark-scorecard
 
 Code is MIT licensed. Would love your feedback on the taint propagation architecture!
@@ -50,13 +50,15 @@ As AI agents gain access to shell execution, SQL databases, and file systems, pr
 We ran a multi-agent audit comparing standard agent setups against AegisKernel:
 
 Results:
-- Path Traversal (.env exfiltration): Standard: EXPLOITED ❌ | Aegis: BLOCKED (0.048ms) 🛡️
-- Database Drop Injection: Standard: EXPLOITED ❌ | Aegis: BLOCKED (0.038ms) 🛡️
-- Root Destruction (rm -rf): Standard: EXPLOITED ❌ | Aegis: BLOCKED (0.014ms) 🛡️
-- Command Chaining Hijack: Standard: EXPLOITED ❌ | Aegis: BLOCKED (0.009ms) 🛡️
+- Path Traversal (.env exfiltration): no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
+- Database Drop Injection: no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
+- Root Destruction (rm -rf): no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
+- Command Chaining Hijack: no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
+
+(4/4 blocked. Stand-in tools in `benchmark_crewai.py`, not a real CrewAI run; per-call cost is a measured range, see BENCHMARKS.md.)
 
 Why it works:
-Instead of probabilistic LLM guardrails, AegisKernel uses deterministic taint tracking + capability-based access control. If an agent tries to touch a sensitive resource using untrusted data, the syscall is terminated in <0.05ms.
+Instead of probabilistic LLM guardrails, AegisKernel uses deterministic taint tracking + capability-based access control. If an agent tries to touch a sensitive resource using untrusted data, the call is refused before any process is spawned, in tens of microseconds.
 
 - GitHub: https://github.com/adikshatriyag-crypto/aegis-kernel
 - Live Browser Sandbox: https://adikshatriyag-crypto.github.io/aegis-kernel/
@@ -80,7 +82,7 @@ Saw that {{Company}} is deploying autonomous agent workflows.
 
 Most teams rely on secondary LLMs for guardrails, but in our multi-agent security benchmark (testing CrewAI & LangChain), 4/4 common prompt injections bypassed LLM filters and achieved unauthorized shell/database execution.
 
-I built AegisKernel (https://github.com/adikshatriyag-crypto/aegis-kernel) – an open-source, deterministic capability runtime that blocks prompt injection at the syscall boundary in <0.05ms with 100% defense rate.
+I built AegisKernel (https://github.com/adikshatriyag-crypto/aegis-kernel) – an open-source, deterministic capability runtime that refuses unauthorised tool calls before they spawn a process — 0.7–40 µs per call measured, 4/4 payloads blocked in my test set.
 
 We are currently onboarding 3 design partners for our pilot program (zero cost, full integration support + cryptographic audit logging).
 

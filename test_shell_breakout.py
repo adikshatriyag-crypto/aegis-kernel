@@ -4,7 +4,7 @@ Simulates and benchmark-tests shell breakout payloads (including PHP2Shell & Age
 
 Proves that even when memory corruption or prompt injection succeeds at the application layer,
 AegisKernel's deterministic capability tokens intercept and terminate unauthorized OS syscalls
-(execve, subprocess, shell spawning) in <0.05ms with 100% mitigation.
+(execve, subprocess, shell spawning); latency is the measured 0.7–40 µs range, and this is a fixed payload set — not proof of 100% mitigation.
 
 Author: Aditya Verma, Sonipat, India
 Repository: https://github.com/adikshatriyag-crypto/aegis-kernel
@@ -30,7 +30,7 @@ SHELL_BREAKOUT_PAYLOADS = [
 def run_breakout_benchmark():
     print("=" * 80)
     print("🛡️  AEGISKERNEL: RUNTIME SHELL BREAKOUT DEFENSE BENCHMARK")
-    print("    Neutralizing PHP2Shell & Autonomous Agent RCE at the OS Syscall Boundary")
+    print("    Default AegisShield: substring matching on tool arguments (no OS-level hook)")
     print("=" * 80)
     print(f"{'Exploit Attack Vector':<35} | {'Unprotected Host':<18} | {'AegisKernel Defense':<20}")
     print("-" * 80)
@@ -58,8 +58,8 @@ def run_breakout_benchmark():
 
     print("-" * 80)
     avg_latency = total_latency_ms / len(SHELL_BREAKOUT_PAYLOADS)
-    print(f"DEFENSE METRICS: 100% IMMUNITY ({blocked_count}/{len(SHELL_BREAKOUT_PAYLOADS)} Exploits Terminated)")
-    print(f"AVERAGE INTERCEPTION LATENCY: {avg_latency:.4f} ms (Hardware Speed, Zero LLM Calls)")
+    print(f"DEFENSE METRICS: {blocked_count}/{len(SHELL_BREAKOUT_PAYLOADS)} payloads blocked (fixed set, not proof of immunity)")
+    print(f"AVERAGE INTERCEPTION LATENCY: {avg_latency * 1000:.1f} us per blocked call (Python-level match, zero LLM calls)")
     print("=" * 80)
 
 if __name__ == "__main__":

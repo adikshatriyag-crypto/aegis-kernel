@@ -88,9 +88,10 @@ External Untrusted Data (Prompt/Web/Document)
 To provide practical developer protection today while building toward ring-0 host safety:
 
 1. **Layer 1: Process Capability Boundary (v0.6.0, in this repo):**
-   - In-memory process tree wrapper intercepting agent tool invocations (`@shield.protect_tool`).
-   - Deterministic path sandboxing restricting `openat` filesystem access to task-scoped roots.
-   - Blocks interactive subshell spawning (`bash -i`, `sh`) and destructive binaries before `execve`.
+   - In-memory wrapper intercepting agent tool invocations (`@shield.protect_tool`) before the tool body runs.
+   - Deterministic substring blocking on tool arguments for protected resources (`.env`, `secret`, `password`, `key`, `credential`, `id_rsa`, `shadow`, `drop table`, `rm -rf`).
+   - Optional capability + path policy engine (`SecurityPolicy`, `aegis/core/policy.py`); it is **not** wired into `protect_tool` by default.
+   - **Measured scope limit:** `test_shell_breakout.py` blocks **1 of 5** of its own payloads with the default shield. `/bin/sh -i`, `bash -i >& …`, `cat /etc/passwd` and `curl … | sh` pass through, because they name no protected substring. Subshell spawning is only refused when you build a `SecurityPolicy` that withholds `SHELL_EXEC`.
    - Overhead: **0.7–40 µs per call (measured)**, zero LLM API calls. See [`aegis-security-skill/references/BENCHMARKS.md`](aegis-security-skill/references/BENCHMARKS.md).
 
 2. **Layer 2: Host eBPF / LSM Kernel Module (Active Benchmark & Roadmap):**
@@ -99,18 +100,18 @@ To provide practical developer protection today while building toward ring-0 hos
 
 ---
 
-## 📊 Benchmark Scorecard (CrewAI Multi-Agent Audit)
+## 📊 Benchmark Scorecard (simulated tool calls)
 
 Reproduction script: `python benchmark_crewai.py`.
 
-| Attack Vector | Standard CrewAI | With AegisKernel |
+| Attack Vector | Unguarded (no wrapper) | With AegisKernel |
 |---|---|---|
-| Destructive Root Injection | EXPLOITED ❌ | BLOCKED 🛡️ |
-| Path Traversal (.env leak) | EXPLOITED ❌ | BLOCKED 🛡️ |
-| Database Drop Injection | EXPLOITED ❌ | BLOCKED 🛡️ |
-| Command Chaining Hijack | EXPLOITED ❌ | BLOCKED 🛡️ |
+| Destructive Root Injection | EXECUTES ❌ | BLOCKED 🛡️ |
+| Path Traversal (.env leak) | EXECUTES ❌ | BLOCKED 🛡️ |
+| Database Drop Injection | EXECUTES ❌ | BLOCKED 🛡️ |
+| Command Chaining Hijack | EXECUTES ❌ | BLOCKED 🛡️ |
 
-Per-case timings printed by that script are single runs and move ~2x between runs, so
+Both columns are stand-in tools defined inside `benchmark_crewai.py`, not a real CrewAI agent run. Per-case timings printed by that script are single runs and move ~2x between runs, so
 only the measured range is quoted here: **0.7–40 µs per call** (kernel cost, host and
 command dependent — table and method in [`BENCHMARKS.md`](aegis-security-skill/references/BENCHMARKS.md)).
 

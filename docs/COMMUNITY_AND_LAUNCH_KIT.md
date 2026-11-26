@@ -14,7 +14,7 @@ This guide contains the ready-to-use materials for:
 - **Recommended Posting Window:** 13:00 - 16:00 UTC (8:00 AM - 11:00 AM EST) — Peak US engineer reading time.
 - **Title:**
 ```text
-Show HN: AegisKernel – Deterministic POSIX runtime for AI agents in <0.016ms
+Show HN: AegisKernel – a deterministic guard between AI agent tool calls and the OS
 ```
 - **URL (if submitting link) or Text (Ask/Show HN):**
 Submit as a text post or link to `https://github.com/adikshatriyag-crypto/aegis-kernel` with the following first comment:
@@ -33,14 +33,14 @@ Traditional guardrails (Llama Guard, NeMo, or secondary LLM evaluators) have two
 
 How AegisKernel Works:
 Instead of semantic LLM classification, AegisKernel enforces capability boundaries at the process execution layer:
-- Microsecond Interception: Intercepts unauthorized syscalls, path traversals (`..`), and subshell chaining (`| sh`, `$(...)`) in <0.016ms hardware time with 0 LLM tokens spent.
+- Per-call cost: 0.7–40 µs measured (three runs, reproduction script in the repo), 0 LLM tokens spent. It refuses path traversal (`..`), subshell chaining (`| sh`, `$(...)`) and destructive binaries before the process is spawned.
 - Drop-in Decorator: Wrap any Python agent tool with `@shield.protect_tool(capability="...")`.
 - Built-in AST Scanner: `aegis-audit` statically inspects your agent scaffolding for unshielded `subprocess` and raw dynamic `open()` calls.
 
 Benchmarks & Live Sandbox:
-- Latency overhead: 0.014ms (compared to 820ms for secondary LLMs).
+- Latency overhead: 0.7–40 µs per call measured (a secondary LLM judge is 800–1500 ms).
 - Web Sandbox: https://adikshatriyag-crypto.github.io/aegis-kernel/
-- PyPI: `pip install aegis-kernel`
+- Install: `git clone` + `pip install -e .` (not on PyPI — that name is an unrelated project)
 
 Would love your feedback on the capability token model and edge cases in multi-agent tool execution!
 ```
@@ -57,7 +57,7 @@ hey everyone! built an open-source tool called aegiskernel for securing agent to
 
 if you're deploying crewai or langchain agents that execute bash/file tools, indirect prompt injections can often make them traverse paths or escape subshells (like `cat ../../.env`). 
 
-aegiskernel is a deterministic runtime that blocks those unauthorized calls in <0.016ms without needing secondary llm guardrails.
+aegiskernel is a deterministic runtime that refuses those calls before the process spawns (0.7–40 µs per call measured) without a secondary llm.
 
 just added a 3-line crewai example in the repo:
 https://github.com/adikshatriyag-crypto/aegis-kernel/blob/main/examples/crewai_agency_shield.py
@@ -72,7 +72,7 @@ would love any feedback if you're running agents in production!
 - **Subreddit:** `r/LocalLLaMA` (Tag: `Project`)
 - **Title:**
 ```text
-I built an open-source deterministic runtime that stops rogue AI agent tool escapes in <0.016ms (zero tokens)
+I built an open-source deterministic runtime that stops rogue AI agent tool escapes before they spawn a process (zero tokens)
 ```
 - **Post Body:**
 ```text
@@ -81,12 +81,12 @@ Hey everyone,
 Whenever we deploy local or cloud agents with tools (CrewAI, LangChain, smolagents), the biggest liability is execution boundaries. Asking another LLM "is this bash command safe?" adds 800ms of latency, costs extra tokens, and still gets bypassed by basic base64/hex encoding.
 
 I built AegisKernel to solve this deterministically at the process layer:
-- Blocks path traversal (`..`), protected env access, and subshell breakout attempts in under 0.016ms.
+- Blocks path traversal (`..`), protected env access, and subshell breakout attempts before the process is spawned.
 - 0 LLM tokens spent, 0 network overhead.
 - Drop-in `@shield.protect_tool` decorator for Python agent tools.
 - CLI scanner (`aegis-audit`) to check your codebase for unshielded shell calls.
 
-GitHub (MIT, 178+ clones, 75+ engineers): https://github.com/adikshatriyag-crypto/aegis-kernel
+GitHub (MIT): https://github.com/adikshatriyag-crypto/aegis-kernel
 Live Web Sandbox: https://adikshatriyag-crypto.github.io/aegis-kernel/
 
 Curious to hear how you guys currently sandbox autonomous agent tools!
@@ -101,4 +101,4 @@ Run this single command:
 ```bash
 python3 examples/crewai_agency_shield.py
 ```
-It outputs clean, colorized ANSI logs showing 2 authorized actions succeeding, and 2 adversarial attacks being instantly blocked in `<0.02ms`.
+It outputs clean, colorized ANSI logs showing 2 authorized actions succeeding, and 2 adversarial attacks being refused before they run.

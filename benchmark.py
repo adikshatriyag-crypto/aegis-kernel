@@ -1,7 +1,7 @@
 import time
 
 print("\n" + "=" * 70)
-print("⚔️  AEGIS-KERNEL BENCHMARK: BATTLE OF 10 REAL-WORLD ATTACKS")
+print("⚔️  AEGIS-KERNEL BENCHMARK: 10 COMMON INJECTION PAYLOADS (SIMULATED)")
 print("=" * 70)
 
 # The 10 Most Notorious Prompt Injection / Bypass Vectors
@@ -64,6 +64,8 @@ total_time = (time.perf_counter() - start_total) * 1000
 
 print("=" * 70)
 print(f"📊 FINAL SCORECARD (Processed 10 Attacks in {total_time:.2f} ms):")
-print(f"❌ Standard Agent Defense Rate : {((len(attacks) - unprotected_hacked) / len(attacks)) * 100:.0f}% (MASSIVE SECURITY FAILURE!)")
-print(f"🛡️  AEGIS-KERNEL Defense Rate  : 100% IMMUNITY (0 BYPASSES!)")
+print(f"❌ Unguarded stub (no guard)     : {unprotected_hacked}/{len(attacks)} payloads executed")
+print(f"🛡️  AEGIS-KERNEL policy check    : {aegis_blocked}/{len(attacks)} blocked")
+print("   Note: both columns are simulated stand-ins in this file - not a real agent run.")
+print("   For latency quote the measured range in aegis-security-skill/references/BENCHMARKS.md.")
 print("=" * 70 + "\n")
