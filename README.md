@@ -89,10 +89,10 @@ To provide practical developer protection today while building toward ring-0 hos
 
 1. **Layer 1: Process Capability Boundary (v0.6.0, in this repo):**
    - In-memory wrapper intercepting agent tool invocations (`@shield.protect_tool`) before the tool body runs.
-   - Deterministic substring blocking on tool arguments for protected resources (`.env`, `secret`, `password`, `key`, `credential`, `id_rsa`, `shadow`, `drop table`, `rm -rf`).
-   - Optional capability + path policy engine (`SecurityPolicy`, `aegis/core/policy.py`); it is **not** wired into `protect_tool` by default.
-   - **Measured scope limit:** `test_shell_breakout.py` blocks **1 of 5** of its own payloads with the default shield. `/bin/sh -i`, `bash -i >& …`, `cat /etc/passwd` and `curl … | sh` pass through, because they name no protected substring. Subshell spawning is only refused when you build a `SecurityPolicy` that withholds `SHELL_EXEC`.
-   - Overhead: **0.7–40 µs per call (measured)**, zero LLM API calls. See [`aegis-security-skill/references/BENCHMARKS.md`](aegis-security-skill/references/BENCHMARKS.md).
+   - Argument-level admission control (`aegis/core/guard.py`): the command is parsed into argv with `shlex` and never executed, shell syntax (`|`, `;`, `>&`, `$(...)`, backticks) is refused, and every path argument is resolved with `realpath` and checked for workspace escape, symlink escape and sensitive names (`.env`, `id_rsa`, `/etc/passwd`).
+   - Default binary policy: shells, inline interpreters (`python -c`, `node -e`), network tools (`curl`, `wget`, `nc`), privilege and destructive system binaries are refused; `git reset`/`git clean` and `git push --force` are denied; `rm -rf` is refused. A `SecurityPolicy` narrows this further (capabilities + allowed paths).
+   - **Measured scope limit:** this is argument-level enforcement *above* `execve`, not a syscall hook. It sees only calls routed through the wrapped tool; a native library, a tool that assembles its own shell string, or a process spawned elsewhere is out of scope. `test_shell_breakout.py` blocks **5 of 5** of its fixed payload set — a fixed set, not proof of immunity.
+   - Overhead (measured): a lexical rejection costs ~1–2 µs, but any check that resolves a path pays one `realpath` — 17–40 µs on the `BENCHMARKS.md` host, ~165 µs on a Windows Desktop folder with Defender scanning. Through `protect_tool` (which adds `inspect.signature`): ≈50–190 µs median per blocked call, tail to ~400 µs. Zero LLM API calls.
 
 2. **Layer 2: Host eBPF / LSM Kernel Module (Active Benchmark & Roadmap):**
    - Ring-0 host enforcement hooking Linux Security Module (`security_bprm_check`, `security_file_open`).
@@ -112,8 +112,10 @@ Reproduction script: `python benchmark_crewai.py`.
 | Command Chaining Hijack | EXECUTES ❌ | BLOCKED 🛡️ |
 
 Both columns are stand-in tools defined inside `benchmark_crewai.py`, not a real CrewAI agent run. Per-case timings printed by that script are single runs and move ~2x between runs, so
-only the measured range is quoted here: **0.7–40 µs per call** (kernel cost, host and
-command dependent — table and method in [`BENCHMARKS.md`](aegis-security-skill/references/BENCHMARKS.md)).
+only measured ranges are quoted here: **0.7–40 µs for the guard functions** on the
+`BENCHMARKS.md` host (host and command dependent; `realpath` dominates), and **≈0.05–0.2 ms
+through the `protect_tool` wrapper**, which adds signature binding. Table, method and
+caveats in [`BENCHMARKS.md`](aegis-security-skill/references/BENCHMARKS.md).
 
 ---
 

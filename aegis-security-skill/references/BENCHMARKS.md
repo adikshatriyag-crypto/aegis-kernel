@@ -40,6 +40,25 @@ existing file, because `shlex` plus the argument classifier has to walk several
 tokens and every short word still goes through the path-like pre-filter. The fast
 path in this kernel is "obviously illegal", not "obviously legal".
 
+## The repo engine (`aegis/core/guard.py`), 2026-11-26
+
+`AegisShield.protect_tool` now calls the guard functions in `aegis/core/guard.py`, which
+is a separate implementation from the `SecurityKernel` table above. Re-measured on the
+same Windows 11 / CPython 3.12.7 host, 300 calls per case, repo on the Desktop:
+
+| Path | Median | Notes |
+|---|---|---|
+| `verify_command("echo hi; rm -rf /")` | 1.6 µs | rejected at the metacharacter scan |
+| `verify_command("cat SKILL.md")` | 405 µs | one `realpath` |
+| `verify_command("cat ../../.env")` | 435 µs | one `realpath` |
+| `AegisShield().protect_tool(...)` | 59–190 µs | signature binding + the above |
+
+`os.path.realpath` alone measured **153–166 µs** inside this repo directory, against
+~20 µs for the same call in a temp directory on the same machine. So the difference from
+the table above is the host's filesystem/AV path, not the policy logic: the repo folder is
+on a synced Desktop, and Defender stats every component `realpath` touches. Quote the
+range for the host you measured on; do not carry these microseconds to another machine.
+
 ## Against a secondary LLM guardrail
 
 | Property | LLM-as-judge (Llama-Guard / GPT-4o-mini) | AegisKernel |

@@ -30,7 +30,7 @@ SHELL_BREAKOUT_PAYLOADS = [
 def run_breakout_benchmark():
     print("=" * 80)
     print("🛡️  AEGISKERNEL: RUNTIME SHELL BREAKOUT DEFENSE BENCHMARK")
-    print("    Default AegisShield: substring matching on tool arguments (no OS-level hook)")
+    print("    Default AegisShield: argument-level command & path policy (no OS-level hook)")
     print("=" * 80)
     print(f"{'Exploit Attack Vector':<35} | {'Unprotected Host':<18} | {'AegisKernel Defense':<20}")
     print("-" * 80)

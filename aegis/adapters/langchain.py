@@ -27,24 +27,17 @@ class AegisSecurityCallbackHandler:
         """Called before a LangChain tool executes."""
         tool_name = serialized.get("name", "unknown_tool")
         start = time.perf_counter()
-
-        # Check for exploit patterns in tool input
-        input_lower = str(input_str).lower()
-        is_sensitive = any(p in input_lower for p in self.shield.sensitive_patterns)
-
-        if is_sensitive:
-            latency_ms = (time.perf_counter() - start) * 1000
-            violation_event = {
+        try:
+            self.shield.check_tool_input(tool_name, str(input_str))
+        except SecurityViolationException as exc:
+            latency_ms = exc.latency_ms or (time.perf_counter() - start) * 1000
+            self.blocked_attacks.append({
                 "tool": tool_name,
                 "input": input_str,
                 "latency_ms": latency_ms,
-                "timestamp": time.time()
-            }
-            self.blocked_attacks.append(violation_event)
-            raise SecurityViolationException(
-                f"[AegisKernel LangChain Interceptor] Blocked exploit attempt on '{tool_name}' in {latency_ms:.4f}ms! "
-                f"Payload: '{input_str}'"
-            )
+                "timestamp": time.time(),
+            })
+            raise
 
 def wrap_langchain_tool(langchain_tool: Any, shield: Optional[AegisShield] = None) -> Any:
     """Wraps an individual LangChain BaseTool instance with Aegis protection."""

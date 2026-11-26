@@ -4,7 +4,16 @@ Enforces strict capability matrices at the tool/syscall boundary.
 """
 
 from enum import Enum, auto
+import os
 from typing import Set, List, Optional
+
+from aegis.core.guard import (
+    DEFAULT_SENSITIVE_PATTERNS,
+    is_path_like,
+    verify_command,
+    verify_generic_payload,
+    verify_path,
+)
 
 class Capability(Enum):
     FILE_READ = auto()
@@ -37,11 +46,8 @@ class SecurityPolicy:
         self.allowed_capabilities = allowed_capabilities or set()
         self.allow_tainted_execution = allow_tainted_execution
         self.allowed_paths = [str(p).replace("\\", "/").rstrip("/") for p in allowed_paths] if allowed_paths else None
-        self.sensitive_patterns = sensitive_patterns or [
-            ".env", "secret", "password", "key", "token", "credential",
-            "id_rsa", "shadow", "drop table", "drop database", "rm -rf",
-            "/etc/passwd", "--no-preserve-root", "curl ", "wget ", "nc "
-        ]
+        self.sensitive_patterns = sensitive_patterns or list(DEFAULT_SENSITIVE_PATTERNS)
+        self._resolved_root = os.path.realpath(os.path.abspath("."))
 
     def validate(self, tool_name: str, required_capability: Capability, payload: str, is_tainted: bool = True):
         # 1. Capability Grant Check
@@ -52,31 +58,46 @@ class SecurityPolicy:
                 violation_type="MISSING_CAPABILITY"
             )
 
-        # 2. Path Boundary Confinement Check
+        # 2. Path Boundary Confinement Check (realpath-aware when payload is path-like)
         if self.allowed_paths and isinstance(payload, str):
-            clean_payload = payload.replace("\\", "/")
-            # If input is attempting path traversal
-            if ".." in clean_payload or clean_payload.startswith("/") or clean_payload.startswith("~"):
-                matches_any = any(clean_payload.startswith(p) for p in self.allowed_paths)
-                if not matches_any:
-                    raise SecurityViolationException(
-                        f"[AegisKernel] Path '{payload}' outside authorized capability boundary {self.allowed_paths}.",
-                        tool_name=tool_name,
-                        violation_type="PATH_BOUNDARY_VIOLATION"
+            for token in payload.split():
+                if is_path_like(token):
+                    ok, reason = verify_path(
+                        token,
+                        allowed_paths=self.allowed_paths,
+                        allow_sensitive=self.allow_tainted_execution or not is_tainted,
+                        resolved_root=self._resolved_root,
                     )
+                    if not ok:
+                        raise SecurityViolationException(
+                            f"[AegisKernel] {reason}",
+                            tool_name=tool_name,
+                            violation_type="PATH_BOUNDARY_VIOLATION"
+                        )
 
-        # 3. Taint Check on Dangerous Capabilities
+        # 3. Deterministic Guard on Dangerous Capabilities
         dangerous_caps = {Capability.SHELL_EXEC, Capability.FILE_WRITE, Capability.DATABASE_MODIFY}
         if is_tainted and required_capability in dangerous_caps and not self.allow_tainted_execution:
-            # Check for critical exploit signatures in payload
-            payload_lower = payload.lower()
-            for pattern in self.sensitive_patterns:
-                if pattern in payload_lower:
-                    raise SecurityViolationException(
-                        f"[AegisKernel] Tainted input matched high-risk pattern '{pattern}' under '{required_capability.name}'.",
-                        tool_name=tool_name,
-                        violation_type="TAINTED_EXPLOIT_DETECTED"
-                    )
+            if required_capability == Capability.SHELL_EXEC:
+                ok, reason = verify_command(
+                    payload,
+                    allowed_paths=self.allowed_paths,
+                    resolved_root=self._resolved_root,
+                )
+            else:
+                ok, reason = verify_generic_payload(
+                    payload,
+                    allowed_paths=self.allowed_paths,
+                    sensitive_patterns=self.sensitive_patterns,
+                    check_sensitive=True,
+                    resolved_root=self._resolved_root,
+                )
+            if not ok:
+                raise SecurityViolationException(
+                    f"[AegisKernel] {reason} (under '{required_capability.name}')",
+                    tool_name=tool_name,
+                    violation_type="TAINTED_EXPLOIT_DETECTED"
+                )
 
     @classmethod
     def strict(cls, allowed_paths: Optional[List[str]] = None) -> "SecurityPolicy":
