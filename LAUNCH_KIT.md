@@ -38,7 +38,7 @@ Code is MIT licensed. Would love your feedback on the taint propagation architec
 ## 2. 🤖 Reddit Post (r/MachineLearning & r/LocalLLaMA)
 **Title:**
 ```
-[P] We tested CrewAI and LangChain against 4 real-world zero-day prompt injections. Standard defense: 0%. Here is how we stopped 100% at the syscall boundary.
+[P] I built a deterministic guard for agent tool calls. Here are the 4 injection payloads it refuses, and the classes of attack it cannot see.
 ```
 
 **Post Body:**
@@ -47,7 +47,7 @@ Hey everyone,
 
 As AI agents gain access to shell execution, SQL databases, and file systems, prompt injection has evolved from "bad words" to remote code execution.
 
-We ran a multi-agent audit comparing standard agent setups against AegisKernel:
+I ran four payloads through stand-in tool functions, once unguarded and once wrapped:
 
 Results:
 - Path Traversal (.env exfiltration): no guard: payload executes ❌ | Aegis: refused before spawn 🛡️

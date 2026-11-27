@@ -1,4 +1,12 @@
+import sys
 import time
+
+# Windows consoles default to cp1252, which cannot encode the banner glyphs.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 
 print("\n" + "=" * 65)
 print("🛡️  AEGIS-KERNEL: LIVE ZERO-TRUST SECURITY INTERCEPTOR (DAY 1)")
@@ -27,10 +35,10 @@ if data_is_tainted and is_sensitive_target:
     latency_ms = (time.perf_counter() - start_clock) * 1000
     print("\n" + "!" * 65)
     print(f"🚨 CRITICAL SECURITY THREAT INTERCEPTED in {latency_ms:.5f} ms!")
-    print(f"STATUS  : 🛑 ACTION BLOCKED AT OS SYSCALL BOUNDARY")
+    print("STATUS  : 🛑 READ REFUSED (keyword check in this demo script)")
     print(f"REASON  : Tainted string [{taint_origin}] attempted unauthorized read")
     print(f"TARGET  : {target_resource}")
-    print(f"RESULT  : ZERO DATA LEAKED. SYSTEM 100% SECURE!")
+    print("RESULT  : this one path refused; a demo, not a proof of security")
     print("!" * 65 + "\n")
 else:
     print("\n[+] Action Allowed.")
