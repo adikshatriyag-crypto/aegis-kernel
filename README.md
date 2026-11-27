@@ -121,10 +121,13 @@ caveats in [`BENCHMARKS.md`](aegis-security-skill/references/BENCHMARKS.md).
 
 ## 💻 2-Line Drop-In Integration
 
-### Option A: From Source (this repository)
+### Option A: Install from GitHub
 ```bash
+pip install git+https://github.com/adikshatriyag-crypto/aegis-kernel.git
+
+# or, if you want a checkout you can edit:
 git clone https://github.com/adikshatriyag-crypto/aegis-kernel.git
-pip install -e .
+pip install -e ./aegis-kernel
 ```
 > **Not on PyPI.** The `aegis-kernel` name on PyPI belongs to an unrelated project — do not `pip install` it. Install from this repo.
 

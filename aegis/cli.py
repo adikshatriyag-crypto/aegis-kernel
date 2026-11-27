@@ -56,6 +56,8 @@ class AgentSecurityVisitor(ast.NodeVisitor):
         self.has_aegis = False
         self.protected_functions = set()
         self.current_function = None
+        # `from subprocess import call as sh` -> {"sh": ("subprocess", "call")}
+        self.imported_aliases = {}
 
     def visit_Import(self, node):
         for alias in node.names:
@@ -66,6 +68,9 @@ class AgentSecurityVisitor(ast.NodeVisitor):
     def visit_ImportFrom(self, node):
         if node.module and "aegis" in node.module:
             self.has_aegis = True
+        if node.module:
+            for alias in node.names:
+                self.imported_aliases[alias.asname or alias.name] = (node.module, alias.name)
         self.generic_visit(node)
 
     def visit_FunctionDef(self, node):
@@ -105,6 +110,11 @@ class AgentSecurityVisitor(ast.NodeVisitor):
             func_name = node.func.attr
             if isinstance(node.func.value, ast.Name):
                 module_name = node.func.value.id
+
+        # Resolve `from x import y` / `import y as z` back to its module, so
+        # `from subprocess import call` is graded like `subprocess.call`.
+        if isinstance(node.func, ast.Name) and func_name in self.imported_aliases:
+            module_name, func_name = self.imported_aliases[func_name]
 
         for rule_id, rule in VULNERABILITY_RULES.items():
             if func_name in rule["calls"]:
@@ -156,6 +166,12 @@ def scan_directory(target_dir, ignore_dirs=None):
     return scanned_files, aegis_enabled_files, all_findings
 
 def generate_report(target_dir, scanned_files, aegis_files, findings, html_export=None):
+    # A directory with nothing to parse gets no grade. Printing "A+ (100/100)"
+    # for an empty scan is a false all-clear on a security tool.
+    if scanned_files == 0:
+        print(f"{YELLOW}No Python files found under {target_dir} — nothing to grade.{RESET}")
+        return
+
     # Calculate Safety Score (0-100)
     score = 100
     for f in findings:
@@ -303,11 +319,25 @@ def export_html(target_dir, scanned_files, score, grade, findings, output_path):
         f.write(html)
     print(f"{GREEN}📄 HTML Audit Report exported to: {output_path}{RESET}")
 
+def _utf8_console() -> None:
+    """Windows consoles default to cp1252, which cannot encode the report glyphs."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main():
+    _utf8_console()
     parser = argparse.ArgumentParser(description="AegisKernel: Static Security Auditor for AI Agent Codebases")
     parser.add_argument("path", nargs="?", default=".", help="Target directory to audit (default: current directory)")
     parser.add_argument("--html", help="Path to export HTML audit report (e.g. audit.html)")
     args = parser.parse_args()
+
+    if not os.path.isdir(args.path):
+        print(f"{RED}error: not a directory: {args.path}{RESET}")
+        raise SystemExit(2)
 
     scanned, aegis_files, findings = scan_directory(args.path)
     generate_report(args.path, scanned, aegis_files, findings, html_export=args.html)

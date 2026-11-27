@@ -22,6 +22,15 @@ classifiers = [
 [project.scripts]
 aegis-audit = "aegis.cli:main"
 
+[tool.setuptools]
+# Explicit: the repo is a flat layout with several top-level folders
+# (examples/, integrations/, docs/, scripts/), so auto-discovery would either
+# pick up the wrong packages or fail outright.
+packages = ["aegis", "aegis.core", "aegis.adapters"]
+
+[tool.setuptools.package-data]
+aegis = ["py.typed"]
+
 [project.urls]
 "Homepage" = "https://github.com/adikshatriyag-crypto/aegis-kernel"
 "Bug Tracker" = "https://github.com/adikshatriyag-crypto/aegis-kernel/issues"
