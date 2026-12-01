@@ -1,6 +1,8 @@
 """
 AegisKernel: Zero-Trust Security Runtime for Autonomous AI Agents
-Deterministic capability enforcement and taint tracking for LangChain, CrewAI, AutoGen, and Swarm.
+Deterministic, argument-level capability enforcement for agent tool calls (LangChain adapter,
+CrewAI-style tool wrappers, smolagents and MCP examples). It runs in-process, above execve; it is
+not a syscall hook.
 """
 
 from aegis.shield import AegisShield, SecurityViolationException

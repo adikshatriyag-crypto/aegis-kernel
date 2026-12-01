@@ -19,8 +19,18 @@ class AegisShield:
         strict_mode: bool = True,
         policy: Any = None,
         workspace_root: str = ".",
+        assume_untrusted: bool = True,
     ):
+        """
+        assume_untrusted=True (default): every tool argument is treated as untrusted, so the
+        strict checks always run. This is the safe default.
+
+        assume_untrusted=False: only arguments that carry taint (``TaintedString``, see
+        ``aegis.taint``) get the strict checks. Anything you did not mark as tainted is trusted,
+        so use this only if you reliably mark all external input yourself.
+        """
         self.strict_mode = strict_mode
+        self.assume_untrusted = assume_untrusted
         self.policy = policy
         self.workspace_root = workspace_root
         self._resolved_root = os.path.realpath(os.path.abspath(workspace_root))
@@ -75,8 +85,10 @@ class AegisShield:
         explicit_taint = kwargs.get("is_tainted", None)
         if explicit_taint is not None:
             tainted = bool(explicit_taint)
+        elif self.assume_untrusted:
+            tainted = True
         else:
-            tainted = has_tainted_value(args) or has_tainted_value(kwargs) or True
+            tainted = has_tainted_value(args) or has_tainted_value(kwargs)
 
         allowed, reason, vtype = inspect_tool_call(
             tool_func,

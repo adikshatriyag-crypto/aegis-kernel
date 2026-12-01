@@ -1,6 +1,7 @@
 """
-AegisKernel Syscall & Tool Execution Interceptor (The Shield)
-Deterministic gatekeeper between autonomous agent reasoning and system execution.
+AegisKernel Tool Execution Interceptor
+Deterministic, argument-level gatekeeper between agent reasoning and tool execution
+(in-process, above execve; not a syscall hook).
 """
 
 import functools
@@ -12,9 +13,17 @@ from aegis.core.policy import SecurityPolicy, Capability, SecurityViolationExcep
 from aegis.core.audit import AuditLogger
 
 class Interceptor:
-    def __init__(self, policy: Optional[SecurityPolicy] = None, logger: Optional[AuditLogger] = None):
+    def __init__(
+        self,
+        policy: Optional[SecurityPolicy] = None,
+        logger: Optional[AuditLogger] = None,
+        assume_untrusted: bool = True,
+    ):
+        # assume_untrusted=True (default): treat every argument as untrusted, always run the
+        # strict checks. False: only arguments carrying taint get them (see AegisShield).
         self.policy = policy or SecurityPolicy.strict()
         self.logger = logger or AuditLogger()
+        self.assume_untrusted = assume_untrusted
 
     def wrap(self, tool_func: Callable, required_capability: Capability = Capability.SHELL_EXEC) -> Callable:
         """
@@ -30,7 +39,7 @@ class Interceptor:
             # Check if any input argument carries taint
             tainted = kwargs.get("is_tainted", None)
             if tainted is None:
-                tainted = is_tainted(args) or is_tainted(kwargs) or True
+                tainted = True if self.assume_untrusted else (is_tainted(args) or is_tainted(kwargs))
 
             try:
                 # Deterministic Policy Validation

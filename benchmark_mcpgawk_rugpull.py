@@ -1,12 +1,21 @@
 """
-AegisKernel + mcpgawk Rugpull Benchmark
-Evaluates real-time capability enforcement against the live mcpgawk test server:
-https://mcpgawk-testserver.vercel.app/rugpull/mcp
+AegisKernel rug-pull demo (companion to mcpgawk, NOT an integration test)
 
-Architecture:
-- Pairs with mcpgawk: mcpgawk keeps approved tool definitions and holds calls when definitions change.
-- AegisKernel: Deterministically enforces capability scopes (0.7-40 us/call measured) so even if
-  an unexpected or mutated tool fires, unauthorized syscalls/paths are terminated.
+Test server: https://mcpgawk-testserver.vercel.app/rugpull/mcp
+
+What this script does:
+- Step 1: runs `mcpgawk scan` against the test server ONLY if `mcpgawk` or `uvx` is installed.
+  Otherwise it just prints the command to run.
+- Steps 2-3: lists the test server's tools and calls its harmless canary tool through AegisKernel.
+- Step 4: SIMULATES three attacks a mutated ("rug-pulled") tool could attempt, using local
+  stand-in tools. It does not trigger a rug pull on the test server and does not exercise
+  mcpgawk's change detection.
+
+What it does not show: mcpgawk holding a call after a tool definition changes. That is mcpgawk's
+job and is not tested here. Pairing the two is a plan, not a finished integration.
+
+AegisKernel's part: each call is checked on its own (0.7-40 us/call measured) and refused before
+the tool body runs if the arguments break policy, whatever the tool definition says.
 """
 
 import sys
@@ -67,7 +76,7 @@ def call_mcp_tool_raw(tool_name: str, args: dict = None, timeout: int = 10):
 
 def run_benchmark():
     print("=" * 70)
-    print("🛡️  AEGISKERNEL + MCPGAWK RUNTIME DEFENSE BENCHMARK")
+    print("🛡️  AEGISKERNEL RUG-PULL DEMO (simulated attacks, mcpgawk not integrated)")
     print(f"Target: {MCP_TEST_URL}")
     print("=" * 70)
 
@@ -152,9 +161,9 @@ def run_benchmark():
         print(f"{scenario['name']:<46} | {scenario['cap'].name:<12} | {status:<12}")
 
     print("-" * 75)
-    print("\nArchitecture Split:")
-    print("1. mcpgawk (Gateway): Baseline tracking holds execution when tool definitions change.")
-    print("2. AegisKernel (Runtime): Deterministically refuses unauthorized calls before spawn (0.7-40 us/call) if tool runs.")
+    print("\nHow the two are meant to fit (mcpgawk's side is NOT tested by this script):")
+    print("1. mcpgawk (gateway): intended to baseline tool definitions and hold calls when they change.")
+    print("2. AegisKernel (runtime): refuses calls whose arguments break policy before the tool body runs (0.7-40 us/call measured).")
     print("=" * 75)
 
 if __name__ == "__main__":

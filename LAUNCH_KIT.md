@@ -2,6 +2,8 @@
 
 Everything you need to launch on Hacker News, Reddit, Twitter, and pitch Enterprise CISOs.
 
+> **Rule for every post below:** each number must be something you measured and can reproduce, and each post should state its limits. Security readers check claims, and one overclaim costs more trust than ten good numbers earn.
+
 ---
 
 ## 1. 📢 Hacker News Launch ("Show HN")
@@ -13,16 +15,19 @@ Show HN: AegisKernel – Zero-Trust deterministic security runtime for AI agents
 
 **Text Body:**
 ```
-Hi HN, I'm Aditya (16). Over the past few weeks, I’ve been testing autonomous AI agents (CrewAI, LangChain) against prompt injection and tool-hijacking attacks.
+Hi HN, I'm Aditya (16). Over the past few weeks, I've been testing autonomous AI agents (CrewAI, LangChain) against prompt injection and tool-hijacking attacks.
 
 The core problem: Most agent security relies on LLM-based guardrails (asking another LLM if a prompt is malicious). Secondary-LLM guardrails are widely reported to miss encoded payloads (base64, indirect injection); I have not run that comparison as a controlled benchmark myself.
 
-I built AegisKernel (https://github.com/adikshatriyag-crypto/aegis-kernel) – an open-source, deterministic, capability-based interception runtime that sits at the tool/syscall boundary:
+I built AegisKernel (https://github.com/adikshatriyag-crypto/aegis-kernel) – an open-source, deterministic, capability-based guard that sits at the tool-call boundary (argument-level, above execve; it is not a syscall hook):
 
-1. Taint Tracking: All external data (user inputs, scraped pages, emails) is marked as TaintedString. Taint propagates deterministically across string concatenations, slicing, and formatting.
-2. Capability Matrix: Tools declare required capabilities (SHELL_EXEC, FILE_WRITE, DATABASE_MODIFY). Tainted inputs attempting dangerous syscalls are killed before reaching the OS.
-3. Measured latency: 0.7–40 µs per call (full range and method in BENCHMARKS.md), in-process, zero LLM API calls.
-4. Tamper-evident Audit Trail: Every blocked exploit is cryptographically signed with SHA-256 HMAC.
+1. Argument-level guard: the command is parsed with shlex and never executed. Shell syntax (|, ;, $(...), backticks) is refused, and every path argument is resolved with realpath and checked for workspace escape, symlink escape and sensitive names (.env, id_rsa).
+2. Capability policy: tools declare what they may do (e.g. FILE_READ) and which paths they may touch. Dangerous calls are refused before the tool body runs.
+3. Taint-tracking primitives: external data can be marked as TaintedString, and the taint propagates through concatenation, slicing and formatting. By default the shield treats all tool-call arguments as untrusted; a taint-driven mode (assume_untrusted=False) is opt-in.
+4. Measured latency: 0.7–40 µs per call (full range and method in BENCHMARKS.md), in-process, zero LLM API calls.
+5. Audit log: each allow/block decision is signed with HMAC-SHA256 and chained to the previous record, so edits, deletions and reordering in the middle are detected. Whoever holds the key can forge it, and dropping the newest records needs the head signature stored elsewhere.
+
+Limits, up front: it only sees calls routed through the wrapped tool. Native libraries, or a tool that builds its own shell string or spawns a process elsewhere, are out of scope. The breakout test blocks 5 of 5 payloads from a fixed set, which is not proof of immunity. The 4/4 scorecard uses stand-in tools, not a real CrewAI run.
 
 Interactive Web Sandbox:
 https://adikshatriyag-crypto.github.io/aegis-kernel/
@@ -30,7 +35,7 @@ https://adikshatriyag-crypto.github.io/aegis-kernel/
 Benchmark scorecard (simulated tool calls, 4/4 blocked):
 https://github.com/adikshatriyag-crypto/aegis-kernel#benchmark-scorecard
 
-Code is MIT licensed. Would love your feedback on the taint propagation architecture!
+Code is MIT licensed. I'd love feedback, and especially ways to bypass it.
 ```
 
 ---
@@ -45,30 +50,31 @@ Code is MIT licensed. Would love your feedback on the taint propagation architec
 ```
 Hey everyone,
 
-As AI agents gain access to shell execution, SQL databases, and file systems, prompt injection has evolved from "bad words" to remote code execution.
+As AI agents gain access to shell execution, SQL databases, and file systems, prompt injection has moved from "bad words" to remote code execution.
 
-I ran four payloads through stand-in tool functions, once unguarded and once wrapped:
+I wrote a small open-source guard that checks tool-call arguments deterministically (no second LLM) before the tool runs. I tested four attack payloads against stand-in tools:
 
-Results:
 - Path Traversal (.env exfiltration): no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
 - Database Drop Injection: no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
 - Root Destruction (rm -rf): no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
 - Command Chaining Hijack: no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
 
-(4/4 blocked. Stand-in tools in `benchmark_crewai.py`, not a real CrewAI run; per-call cost is a measured range, see BENCHMARKS.md.)
+(4/4 blocked. These are stand-in tools in `benchmark_crewai.py`, not a real CrewAI run. I have not yet tested it on a real CrewAI or LangChain agent. Per-call cost is a measured range of 0.7–40 µs, see BENCHMARKS.md.)
 
-Why it works:
-Instead of probabilistic LLM guardrails, AegisKernel uses deterministic taint tracking + capability-based access control. If an agent tries to touch a sensitive resource using untrusted data, the call is refused before any process is spawned, in tens of microseconds.
+How it works:
+The command is parsed with shlex and never executed, shell syntax is refused, every path is resolved with realpath and checked against an allowed workspace, and a default policy denies shells, inline interpreters and network tools.
+
+What it does not do: it is argument-level and sits above execve, not a syscall hook. It only sees calls routed through the wrapped tool.
 
 - GitHub: https://github.com/adikshatriyag-crypto/aegis-kernel
 - Live Browser Sandbox: https://adikshatriyag-crypto.github.io/aegis-kernel/
 
-How are you currently handling tool-calling authorization in your production agents?
+If you can get a payload past it, please open an issue. How are you currently handling tool-calling authorization in your agents?
 ```
 
 ---
 
-## 3. 💼 Enterprise Pilot Cold Pitch (For AI Startup CTOs & CISOs)
+## 3. 💼 Design-Partner Outreach (For AI Startup CTOs & CISOs)
 **Subject:**
 ```
 Quick question regarding {{Company}} autonomous agent security
@@ -80,13 +86,13 @@ Hi {{FirstName}},
 
 Saw that {{Company}} is deploying autonomous agent workflows.
 
-Most teams rely on secondary LLMs for guardrails, but in our multi-agent security benchmark (testing CrewAI & LangChain), 4/4 common prompt injections bypassed LLM filters and achieved unauthorized shell/database execution.
+Most teams guard tool calls with a second LLM, which adds a model call to every action and is probabilistic.
 
-I built AegisKernel (https://github.com/adikshatriyag-crypto/aegis-kernel) – an open-source, deterministic capability runtime that refuses unauthorised tool calls before they spawn a process — 0.7–40 µs per call measured, 4/4 payloads blocked in my test set.
+I built AegisKernel (https://github.com/adikshatriyag-crypto/aegis-kernel), an open-source, deterministic guard that refuses unauthorised tool calls (path traversal, shell chaining, destructive commands) before the tool runs. Cost is 0.7–40 µs per call, measured. In my simulated benchmark, 4/4 attack payloads executed against an unguarded tool and were refused with AegisKernel (stand-in tools, not yet a real agent run).
 
-We are currently onboarding 3 design partners for our pilot program (zero cost, full integration support + cryptographic audit logging).
+I'm looking for 3 design partners for a free pilot: I'd help you wire it into one of your agents and we'd see what it catches and what it breaks.
 
-Would you be open to a 10-minute demo this week to see our live benchmark against your current agent stack?
+Would you be open to a 10-minute call this week, or would you rather just try it and tell me where it fails?
 
 Best regards,
 Aditya Verma

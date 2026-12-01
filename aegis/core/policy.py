@@ -41,8 +41,12 @@ class SecurityPolicy:
         allowed_capabilities: Optional[Set[Capability]] = None,
         allow_tainted_execution: bool = False,
         sensitive_patterns: Optional[List[str]] = None,
-        allowed_paths: Optional[List[str]] = None
+        allowed_paths: Optional[List[str]] = None,
+        allowed_binaries: Optional[List[str]] = None,
     ):
+        # allowed_binaries=None keeps the built-in default list. Pass an explicit list to narrow it,
+        # e.g. ["ls", "cat", "grep"], so test runners and build tools (pytest, npm, make) are refused.
+        self.allowed_binaries = list(allowed_binaries) if allowed_binaries is not None else None
         self.allowed_capabilities = allowed_capabilities or set()
         self.allow_tainted_execution = allow_tainted_execution
         self.allowed_paths = [str(p).replace("\\", "/").rstrip("/") for p in allowed_paths] if allowed_paths else None
@@ -82,6 +86,7 @@ class SecurityPolicy:
                 ok, reason = verify_command(
                     payload,
                     allowed_paths=self.allowed_paths,
+                    allowed_binaries=self.allowed_binaries,
                     resolved_root=self._resolved_root,
                 )
             else:

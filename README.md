@@ -92,6 +92,7 @@ To provide practical developer protection today while building toward ring-0 hos
    - Argument-level admission control (`aegis/core/guard.py`): the command is parsed into argv with `shlex` and never executed, shell syntax (`|`, `;`, `>&`, `$(...)`, backticks) is refused, and every path argument is resolved with `realpath` and checked for workspace escape, symlink escape and sensitive names (`.env`, `id_rsa`, `/etc/passwd`).
    - Default binary policy: shells, inline interpreters (`python -c`, `node -e`), network tools (`curl`, `wget`, `nc`), privilege and destructive system binaries are refused; `git reset`/`git clean` and `git push --force` are denied; `rm -rf` is refused. A `SecurityPolicy` narrows this further (capabilities + allowed paths).
    - **Measured scope limit:** this is argument-level enforcement *above* `execve`, not a syscall hook. It sees only calls routed through the wrapped tool; a native library, a tool that assembles its own shell string, or a process spawned elsewhere is out of scope. `test_shell_breakout.py` blocks **5 of 5** of its fixed payload set — a fixed set, not proof of immunity.
+   - **Known gap: write-then-run across calls.** Each call is checked on its own; there is no memory between calls. Running a script the agent just wrote is refused in the direct cases (`bash x.sh`, `./x.sh`, `python x.py`, `node x.js`). But test runners and build tools (`pytest`, `python -m pytest`, `python -m unittest`, `npm test`, `npm run`, `make`, `node test`) are allowed by default and execute files in the workspace (`conftest.py`, `package.json` scripts, a `Makefile`), so an agent that writes one in step 1 can run it in step 2. Until file-write tracking exists, narrow the binary list for untrusted agents, e.g. `SecurityPolicy(allowed_capabilities={Capability.SHELL_EXEC}, allowed_binaries=["ls", "cat", "grep"])`; anything not listed is refused.
    - Overhead (measured): a lexical rejection costs ~1–2 µs, but any check that resolves a path pays one `realpath` — 17–40 µs on the `BENCHMARKS.md` host, ~165 µs on a Windows Desktop folder with Defender scanning. Through `protect_tool` (which adds `inspect.signature`): ≈50–190 µs median per blocked call, tail to ~400 µs. Zero LLM API calls.
 
 2. **Layer 2: Host eBPF / LSM Kernel Module (Active Benchmark & Roadmap):**
@@ -130,6 +131,34 @@ git clone https://github.com/adikshatriyag-crypto/aegis-kernel.git
 pip install -e ./aegis-kernel
 ```
 > **Not on PyPI.** The `aegis-kernel` name on PyPI belongs to an unrelated project — do not `pip install` it. Install from this repo.
+
+### Try it in 60 seconds
+```bash
+cd aegis-kernel
+python examples/try_it.py
+```
+It builds a temporary workspace with one harmless file and one fake `.env`, wraps a plain file-reading tool, and shows which calls are allowed and which are refused before the tool body runs. Nothing outside the temp folder is touched and no LLM is involved. Output on Linux, Python 3.13:
+```text
+ALLOWED  inside the workspace       -> 'hello from a safe file'
+BLOCKED  path traversal to .env     -> PATH_BOUNDARY_VIOLATION
+BLOCKED  absolute sensitive path    -> PATH_BOUNDARY_VIOLATION
+
+allowed=1 blocked=2
+```
+Not tested on Windows yet. If it behaves differently for you, please [open an issue](https://github.com/adikshatriyag-crypto/aegis-kernel/issues).
+
+### Audit log and taint mode
+```python
+from aegis import AuditLogger, AegisShield
+
+log = AuditLogger(key="keep-this-secret")        # or set AEGIS_AUDIT_KEY
+log.record_blocked("read_file", 0.05, "../.env", "PATH_BOUNDARY_VIOLATION", "outside workspace")
+print(log.verify())                              # (True, None)
+
+shield = AegisShield(assume_untrusted=False)     # taint-driven mode, see below
+```
+- **Audit log:** each record is signed with HMAC-SHA256 and chained to the previous one. Editing, deleting or reordering records in the middle is detected by `log.verify()`, and exported logs can be re-checked with `AuditLogger.verify_exported(rows, key)`. Limits: anyone who has the key can forge a log, dropping the newest records is not detectable (store `log.head` somewhere the agent cannot write), and without a key a random per-process key is used, so the log cannot be verified after the process exits.
+- **Taint mode:** by default every tool argument is treated as untrusted and the strict checks always run. With `assume_untrusted=False`, only values marked with `aegis.taint(...)` get the strict checks and everything else is trusted, so use it only if you reliably mark all external input yourself.
 
 ### Option B: Claude Code, Cursor & Copilot Skill (Agensi)
 If you are running agent workflows in Claude Code, Cursor, or Codex CLI, you can load the zero-trust guard skill directly:
