@@ -1,7 +1,7 @@
 """
 Aegisora <-> AegisKernel Adapter Interface Contract
 Defines the bidirectional data exchange between Aegisora's action governance
-and AegisKernel's host-level deterministic capability boundary.
+and AegisKernel's argument-level check.
 """
 
 from dataclasses import dataclass, field
@@ -20,7 +20,7 @@ class GovernanceDecision(Enum):
 class CapabilityGrant:
     """
     Runtime capability tokens granted when Aegisora yields ALLOW.
-    Passed directly into AegisKernel's low-level POSIX execution boundary.
+    Describes what a granted action may touch.
     """
     token_id: str
     action_type: str                     # e.g. "shell_exec", "file_mutation", "api_call"
@@ -39,7 +39,7 @@ class ExecutionVerdict:
     """
     action_id: str
     decision: GovernanceDecision
-    status: str                         # "EXECUTED", "BLOCKED_BY_POLICY", "TERMINATED_BY_KERNEL"
+    status: str                         # "EXECUTED", "BLOCKED_BY_POLICY", "TERMINATED_BY_KERNEL" (legacy name: means refused before execution)
     latency_ms: float
     output: Optional[str] = None
     violation_reason: Optional[str] = None

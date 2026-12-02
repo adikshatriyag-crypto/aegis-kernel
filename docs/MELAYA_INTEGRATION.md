@@ -11,7 +11,7 @@ Melaya enables builders to create production AI agents that automate complex wor
 **AegisKernel** provides the zero-overhead capability sandbox:
 - Evaluates tool calls at the process boundary in **0.7–40 µs per call (measured)**.
 - Eliminates secondary LLM check latency (zero extra API cost).
-- Conforms to POSIX least-privilege principles (Capability-Based Security).
+- Follows least-privilege ideas (capability-style allow rules on tool arguments).
 
 ---
 

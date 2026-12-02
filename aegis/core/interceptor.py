@@ -18,12 +18,15 @@ class Interceptor:
         policy: Optional[SecurityPolicy] = None,
         logger: Optional[AuditLogger] = None,
         assume_untrusted: bool = True,
+        allow_taint_override: bool = False,
     ):
         # assume_untrusted=True (default): treat every argument as untrusted, always run the
         # strict checks. False: only arguments carrying taint get them (see AegisShield).
         self.policy = policy or SecurityPolicy.strict()
         self.logger = logger or AuditLogger()
         self.assume_untrusted = assume_untrusted
+        # False (default): a call-level is_tainted=False cannot lower scrutiny (see AegisShield).
+        self.allow_taint_override = allow_taint_override
 
     def wrap(self, tool_func: Callable, required_capability: Capability = Capability.SHELL_EXEC) -> Callable:
         """
@@ -38,7 +41,7 @@ class Interceptor:
 
             # Check if any input argument carries taint
             tainted = kwargs.get("is_tainted", None)
-            if tainted is None:
+            if tainted is None or (not tainted and not self.allow_taint_override):
                 tainted = True if self.assume_untrusted else (is_tainted(args) or is_tainted(kwargs))
 
             try:

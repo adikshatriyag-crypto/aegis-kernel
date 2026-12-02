@@ -1,0 +1,36 @@
+name: I tried it on my agent
+description: Tell me what AegisKernel blocked, wrongly blocked, or missed. A false positive is as useful as a bypass.
+title: "[tried it] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying it. Short and specific is perfect. Please do not paste real secrets or private paths.
+  - type: input
+    id: setup
+    attributes:
+      label: What agent / framework are you wrapping?
+      placeholder: "e.g. LangChain tool, MCP server, Claude Code hook, plain Python function"
+    validations:
+      required: true
+  - type: textarea
+    id: blocked
+    attributes:
+      label: What did it correctly refuse?
+      placeholder: "The call or command, and the reason AegisKernel printed"
+  - type: textarea
+    id: false_positive
+    attributes:
+      label: What did it refuse that it should have allowed (false positive)?
+      placeholder: "Exact command or arguments, and what your agent was trying to do"
+  - type: textarea
+    id: missed
+    attributes:
+      label: What did it let through that it should have refused (miss / bypass)?
+      description: "For a real security bypass, please use the private route in SECURITY.md instead of a public issue."
+  - type: input
+    id: env
+    attributes:
+      label: OS and Python version
+      placeholder: "e.g. Windows 11, Python 3.12"

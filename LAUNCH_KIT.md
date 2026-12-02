@@ -10,7 +10,7 @@ Everything you need to launch on Hacker News, Reddit, Twitter, and pitch Enterpr
 **Target:** https://news.ycombinator.com/submit  
 **Title:**
 ```
-Show HN: AegisKernel – Zero-Trust deterministic security runtime for AI agents
+Show HN: AegisKernel – a deterministic guard for AI agent tool calls (open source)
 ```
 
 **Text Body:**
@@ -23,13 +23,13 @@ I built AegisKernel (https://github.com/adikshatriyag-crypto/aegis-kernel) – a
 
 1. Argument-level guard: the command is parsed with shlex and never executed. Shell syntax (|, ;, $(...), backticks) is refused, and every path argument is resolved with realpath and checked for workspace escape, symlink escape and sensitive names (.env, id_rsa).
 2. Capability policy: tools declare what they may do (e.g. FILE_READ) and which paths they may touch. Dangerous calls are refused before the tool body runs.
-3. Taint-tracking primitives: external data can be marked as TaintedString, and the taint propagates through concatenation, slicing and formatting. By default the shield treats all tool-call arguments as untrusted; a taint-driven mode (assume_untrusted=False) is opt-in.
+3. Taint-tracking primitives: external data can be marked as TaintedString, and the taint is carried through +, slicing, *, lower, upper, strip, replace and split (f-strings, str.format and str.join drop it). By default the shield treats all tool-call arguments as untrusted; a taint-driven mode (assume_untrusted=False) is opt-in.
 4. Measured latency: 0.7–40 µs per call (full range and method in BENCHMARKS.md), in-process, zero LLM API calls.
 5. Audit log: each allow/block decision is signed with HMAC-SHA256 and chained to the previous record, so edits, deletions and reordering in the middle are detected. Whoever holds the key can forge it, and dropping the newest records needs the head signature stored elsewhere.
 
 Limits, up front: it only sees calls routed through the wrapped tool. Native libraries, or a tool that builds its own shell string or spawns a process elsewhere, are out of scope. The breakout test blocks 5 of 5 payloads from a fixed set, which is not proof of immunity. The 4/4 scorecard uses stand-in tools, not a real CrewAI run.
 
-Interactive Web Sandbox:
+Browser simulation (canned scenarios and simplified rules, not the real engine; the real one is the Python library):
 https://adikshatriyag-crypto.github.io/aegis-kernel/
 
 Benchmark scorecard (simulated tool calls, 4/4 blocked):
@@ -67,7 +67,7 @@ The command is parsed with shlex and never executed, shell syntax is refused, ev
 What it does not do: it is argument-level and sits above execve, not a syscall hook. It only sees calls routed through the wrapped tool.
 
 - GitHub: https://github.com/adikshatriyag-crypto/aegis-kernel
-- Live Browser Sandbox: https://adikshatriyag-crypto.github.io/aegis-kernel/
+- Browser simulation (not the real engine): https://adikshatriyag-crypto.github.io/aegis-kernel/
 
 If you can get a payload past it, please open an issue. How are you currently handling tool-calling authorization in your agents?
 ```

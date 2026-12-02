@@ -1,19 +1,22 @@
 """
 Full-Stack Defense Adapter: Aegisora + AegisKernel
-Enforces action-level governance via Aegisora, followed by sub-millisecond
-POSIX syscall interception via AegisKernel.
+Phase 1 is an action-level governance decision (the default evaluator is a small MOCK of
+Aegisora; no real Aegisora server is attached). Phase 2 calls the AegisKernel engine
+(aegis.core.guard.verify_command): argument-level, before the tool runs, not a syscall hook.
 """
 
 import time
 import uuid
 from typing import Callable, Any, Dict, Optional
 
+from aegis.core.guard import verify_command
+
 from integrations.aegisora.contract import GovernanceDecision, CapabilityGrant, ExecutionVerdict
 
 class AegisoraAegisKernelAdapter:
     """
     Connects Aegisora action-level policy decisions to AegisKernel's
-    deterministic POSIX capability boundary.
+    AegisKernel's argument-level check (aegis.core.guard.verify_command).
     """
 
     def __init__(self, policy_evaluator: Optional[Callable] = None):
@@ -41,7 +44,7 @@ class AegisoraAegisKernelAdapter:
         """
         Executes an agent action through the two-phase defense loop:
         Phase 1: Aegisora Action Governance Check
-        Phase 2: AegisKernel Host-Level POSIX Syscall Interception
+        Phase 2: AegisKernel argument-level check (verify_command), before the tool runs
         """
         action_id = str(uuid.uuid4())[:8]
         ctx = context or {}
@@ -72,27 +75,21 @@ class AegisoraAegisKernelAdapter:
             verdict.generate_audit_hash(payload)
             return verdict
 
-        # --- Phase 2: AegisKernel Deterministic POSIX Boundary ---
-        grant = CapabilityGrant(
-            token_id=f"token-{action_id}",
-            action_type=action_name,
-            allowed_paths=["./workspace", "./sandbox"],
-            denied_patterns=["/etc/passwd", ".env", "rm -rf", "curl", "wget", "| sh", "| bash"]
-        )
-
-        # Host-level capability verification
-        for denied in grant.denied_patterns:
-            if denied in payload:
-                latency = (time.perf_counter() - start_time) * 1000
-                verdict = ExecutionVerdict(
-                    action_id=action_id,
-                    decision=decision,
-                    status="TERMINATED_BY_KERNEL",
-                    latency_ms=latency,
-                    violation_reason=f"AegisKernel: Unauthorized syscall payload detected [{denied}]. Terminated in {latency:.4f}ms."
-                )
-                verdict.generate_audit_hash(payload)
-                return verdict
+        # --- Phase 2: AegisKernel argument-level check (the real engine) ---
+        # The command is parsed, never executed, and refused if it breaks policy.
+        # Status name "TERMINATED_BY_KERNEL" is legacy: it means "refused before execution".
+        allowed, reason = verify_command(payload, workspace_root=ctx.get("workspace_root", "."))
+        if not allowed:
+            latency = (time.perf_counter() - start_time) * 1000
+            verdict = ExecutionVerdict(
+                action_id=action_id,
+                decision=decision,
+                status="TERMINATED_BY_KERNEL",
+                latency_ms=latency,
+                violation_reason=f"Refused before execution by AegisKernel: {reason}. Checked in {latency:.4f}ms."
+            )
+            verdict.generate_audit_hash(payload)
+            return verdict
 
         # Permitted execution
         try:

@@ -105,11 +105,51 @@ DEFAULT_ALLOWED_BINARIES = frozenset({
     "echo", "printf", "cat", "ls", "pwd", "head", "tail", "grep", "rg",
     "find", "wc", "sort", "uniq", "cut", "tr", "diff", "stat", "file", "du",
     "tree", "jq", "git", "pytest", "python", "python3", "node", "npm",
-    "npx", "tsc", "bun", "make", "go", "cargo", "ruff", "mypy",
+    "tsc", "bun", "make", "go", "cargo", "ruff", "mypy",
     "rm", "rmdir", "mkdir", "touch", "cp", "mv", "tee", "sed",
 })
 
 DENIED_GIT_SUBCOMMANDS = frozenset({"reset", "clean", "filter-branch", "filter-repo"})
+
+# --- Tool-specific rules --------------------------------------------------
+# An allowed binary can still be a code-execution or network gadget through its own
+# options. These tables close the well-known ones. They are not exhaustive: for an
+# untrusted agent, narrow the binary list with SecurityPolicy(allowed_binaries=[...]).
+
+# find: -exec/-execdir/-ok/-okdir run arbitrary programs, -delete and -f* write or remove files.
+FIND_DENIED_FLAGS = frozenset({
+    "-exec", "-execdir", "-ok", "-okdir", "-delete",
+    "-fprint", "-fprint0", "-fprintf", "-fls",
+})
+
+# git: network subcommands, subcommands that run configured programs, and options that run programs.
+GIT_NETWORK_SUBCOMMANDS = frozenset({
+    "clone", "fetch", "pull", "push", "ls-remote", "remote", "submodule",
+    "send-email", "request-pull", "svn", "fetch-pack", "send-pack",
+})
+GIT_CODE_EXEC_SUBCOMMANDS = frozenset({
+    "config", "difftool", "mergetool", "instaweb", "daemon", "web--browse",
+})
+GIT_SAFE_LEADING_OPTIONS = frozenset({"--version", "--help", "-h", "--no-pager"})
+GIT_DENIED_ARG_PREFIXES: Tuple[str, ...] = (
+    "--upload-pack", "--receive-pack", "--exec", "--open-files-in-pager",
+    "--remote", "--ext-diff",
+)
+
+# Toolchains: first non-option argument is the subcommand.
+NPM_SAFE_SUBCOMMANDS = frozenset({
+    "test", "t", "tst", "run", "run-script", "ls", "list", "help", "--version", "-v", "-h",
+})
+NPM_EXEC_SUBCOMMANDS = frozenset({"exec", "x", "init", "create", "explore"})
+GO_SAFE_SUBCOMMANDS = frozenset({"build", "test", "vet", "fmt", "version", "list", "doc"})
+GO_EXEC_SUBCOMMANDS = frozenset({"run", "generate"})
+CARGO_SAFE_SUBCOMMANDS = frozenset({
+    "build", "test", "check", "fmt", "clippy", "doc", "tree", "version", "--version", "-V",
+})
+CARGO_EXEC_SUBCOMMANDS = frozenset({"run"})
+
+SED_ALLOWED_COMMANDS = frozenset("pPdDsy=lqQnNgGhHxzaic")
+SED_ADDR_FLAGS = "IM"
 
 SENSITIVE_NAMES = frozenset({
     ".env", ".netrc", ".npmrc", ".pgpass", ".git-credentials",
@@ -215,15 +255,36 @@ def is_sensitive_path(path: str) -> bool:
     return name.startswith(SENSITIVE_PREFIXES) or name.endswith(SENSITIVE_SUFFIXES)
 
 
-def _path_arguments(argv: Sequence[str]) -> List[str]:
+def _is_bare_symlink(token: str, root: Optional[str]) -> bool:
+    """A bare name (no slash) is still dangerous when it is a symlink inside the workspace."""
+    if root is None or not token or token.startswith("-"):
+        return False
+    try:
+        return os.path.islink(os.path.join(root, token))
+    except (OSError, ValueError):
+        return False
+
+
+def _path_arguments(argv: Sequence[str], root: Optional[str] = None) -> List[str]:
     out: List[str] = []
     for arg in argv[1:]:
         if arg.startswith("-") and arg != "-":
             _, sep, value = arg.partition("=")
-            if sep and value and _PATHLIKE_FLAG_VALUE.match(value) and is_path_like(value):
-                out.append(value)
+            if sep and value and _PATHLIKE_FLAG_VALUE.match(value):
+                if is_path_like(value) or _is_bare_symlink(value, root):
+                    out.append(value)
+            elif (
+                not sep
+                and not arg.startswith("--")
+                and len(arg) > 2
+                and arg[1].isalpha()
+            ):
+                # Attached short-option value, e.g. `sort -o../out` or `grep -f../.env`.
+                attached = arg[2:]
+                if _PATHLIKE_FLAG_VALUE.match(attached) and is_path_like(attached):
+                    out.append(attached)
             continue
-        if is_path_like(arg):
+        if is_path_like(arg) or _is_bare_symlink(arg, root):
             out.append(arg)
     return out
 
@@ -262,6 +323,226 @@ def verify_path(
             return False, f"path outside granted capability boundary: {path!r}"
 
     return True, "OK"
+
+
+def _split_unescaped(text: str, delim: str, limit: int) -> Optional[List[str]]:
+    """Split `text` on an unescaped delimiter at most `limit` times; None if too few parts."""
+    parts: List[str] = []
+    cur: List[str] = []
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\" and i + 1 < len(text):
+            cur.append(text[i : i + 2])
+            i += 2
+            continue
+        if ch == delim and len(parts) < limit:
+            parts.append("".join(cur))
+            cur = []
+            i += 1
+            continue
+        cur.append(ch)
+        i += 1
+    parts.append("".join(cur))
+    return parts
+
+
+def _skip_sed_address(text: str) -> str:
+    text = text.lstrip()
+    if not text:
+        return text
+    if text[0].isdigit():
+        j = 0
+        while j < len(text) and text[j].isdigit():
+            j += 1
+        text = text[j:]
+        if text[:1] == "~":
+            j = 1
+            while j < len(text) and text[j].isdigit():
+                j += 1
+            text = text[j:]
+        return text
+    if text[0] == "$":
+        return text[1:]
+    if text[0] in "/\\":
+        delim = text[0]
+        k = 1
+        if delim == "\\":
+            if len(text) < 2:
+                return text
+            delim = text[1]
+            k = 2
+        while k < len(text):
+            if text[k] == "\\":
+                k += 2
+                continue
+            if text[k] == delim:
+                return text[k + 1 :].lstrip(SED_ADDR_FLAGS)
+            k += 1
+        return text
+    return text
+
+
+def _sed_script_problem(script: str) -> Optional[str]:
+    """Fail-closed check of one sed script. `;` and newlines are already refused upstream."""
+    if "{" in script or "}" in script:
+        return "sed blocks are refused"
+    rest = _skip_sed_address(script)
+    if rest.startswith(","):
+        rest = _skip_sed_address(rest[1:])
+    rest = rest.lstrip().lstrip("!").lstrip()
+    if not rest:
+        return "sed script could not be parsed"
+    cmd = rest[0]
+    if cmd not in SED_ALLOWED_COMMANDS:
+        return f"sed command {cmd!r} refused (can run programs or touch files)"
+    if cmd == "s":
+        if len(rest) < 2:
+            return "sed script could not be parsed"
+        parts = _split_unescaped(rest[2:], rest[1], 2)
+        if parts is None or len(parts) < 3:
+            return "sed script could not be parsed"
+        flags = parts[2]
+        if any(f in flags for f in "ewWEr"):
+            return "sed s///e and s///w flags are refused (run programs or write files)"
+    return None
+
+
+def _sed_scripts(argv: Sequence[str]) -> Tuple[List[str], Optional[str]]:
+    """Return (script strings, parse problem) for a sed command line."""
+    scripts: List[str] = []
+    i = 1
+    expect_script = False
+    saw_expr = False
+    positional: List[str] = []
+    while i < len(argv):
+        arg = argv[i]
+        if expect_script:
+            scripts.append(arg)
+            expect_script = False
+            saw_expr = True
+        elif arg in {"-f", "--file"} or arg.startswith("--file="):
+            return scripts, "sed -f/--file refused (script file can run programs)"
+        elif arg == "--expression":
+            expect_script = True
+        elif arg.startswith("--expression="):
+            scripts.append(arg.split("=", 1)[1])
+            saw_expr = True
+        elif arg.startswith("--") or arg == "-":
+            pass
+        elif arg.startswith("-") and len(arg) > 1:
+            letters = arg[1:]
+            if letters.startswith("i"):
+                pass  # -i or -i<suffix>
+            elif "f" in letters:
+                return scripts, "sed -f refused (script file can run programs)"
+            elif "e" in letters:
+                expect_script = True
+        else:
+            positional.append(arg)
+        i += 1
+    if expect_script:
+        return scripts, "sed script could not be parsed"
+    if not saw_expr:
+        if not positional:
+            return scripts, "sed script could not be parsed"
+        scripts.append(positional[0])
+    return scripts, None
+
+
+def _sed_problem(argv: Sequence[str]) -> Optional[str]:
+    scripts, problem = _sed_scripts(argv)
+    if problem:
+        return problem
+    for script in scripts:
+        problem = _sed_script_problem(script)
+        if problem:
+            return problem
+    return None
+
+
+def _git_problem(argv: Sequence[str], allow_network: bool) -> Optional[str]:
+    idx = 1
+    while idx < len(argv) and argv[idx].startswith("-"):
+        if argv[idx] not in GIT_SAFE_LEADING_OPTIONS:
+            return f"git global option {argv[idx]!r} refused (-c/-C/--git-dir can run programs or escape the workspace)"
+        idx += 1
+    if idx >= len(argv):
+        return None
+    sub = argv[idx].lower()
+    rest = [a.lower() for a in argv[idx + 1 :]]
+    if sub in DENIED_GIT_SUBCOMMANDS:
+        return f"git subcommand denied: 'git {sub}'"
+    if sub in GIT_CODE_EXEC_SUBCOMMANDS:
+        return f"git subcommand denied: 'git {sub}' (can change or run configured programs)"
+    if sub in GIT_NETWORK_SUBCOMMANDS and not allow_network:
+        return f"git network subcommand denied (allow_network=False): 'git {sub}'"
+    if sub == "push" and any(a in {"-f", "--force", "--force-with-lease"} for a in rest):
+        return "forced git push denied"
+    if sub == "rebase" and any(a == "-x" or a.startswith("--exec") for a in rest):
+        return "git rebase --exec refused (runs programs)"
+    if sub == "bisect" and "run" in rest:
+        return "git bisect run refused (runs programs)"
+    if sub == "grep" and any(a.startswith("-O") for a in argv[idx + 1 :]):
+        return "git grep -O refused (runs a pager program)"
+    for a in rest:
+        if a.startswith(GIT_DENIED_ARG_PREFIXES):
+            return f"git option {a!r} refused (runs programs or reaches the network)"
+    return None
+
+
+def _toolchain_problem(
+    exe: str, argv: Sequence[str], allow_shell: bool, allow_network: bool
+) -> Optional[str]:
+    table = {
+        "npm": (NPM_SAFE_SUBCOMMANDS, NPM_EXEC_SUBCOMMANDS),
+        "go": (GO_SAFE_SUBCOMMANDS, GO_EXEC_SUBCOMMANDS),
+        "cargo": (CARGO_SAFE_SUBCOMMANDS, CARGO_EXEC_SUBCOMMANDS),
+    }
+    safe, execs = table[exe]
+    sub = next((a.lower() for a in argv[1:] if not a.startswith("-")), None)
+    if sub is None:
+        sub = next((a for a in argv[1:] if a in safe), None)
+        if sub is None:
+            return None
+    if exe == "npm" and any(a.startswith("--script-shell") for a in argv[1:]):
+        return "npm --script-shell refused (picks the shell that runs scripts)"
+    if exe == "go" and any(a.split("=", 1)[0] in {"-exec", "-toolexec"} for a in argv[1:]):
+        return "go -exec/-toolexec refused (runs a program)"
+    if exe == "cargo" and any(a == "--config" or a.startswith("--config=") for a in argv[1:]):
+        return "cargo --config refused (can set a program to run)"
+    if sub in execs and not allow_shell:
+        return f"{exe} {sub} refused (runs arbitrary code, allow_shell=False)"
+    if sub not in safe and sub not in execs and not allow_network:
+        return f"{exe} {sub} refused (may reach the network, allow_network=False)"
+    return None
+
+
+def _tool_rule_problem(
+    exe: str, argv: Sequence[str], allow_shell: bool, allow_network: bool
+) -> Optional[str]:
+    """Close the well-known code-execution and network gadgets of allowed binaries."""
+    if exe == "git":
+        return _git_problem(argv, allow_network)
+    if exe == "find":
+        bad = [a for a in argv[1:] if a in FIND_DENIED_FLAGS]
+        if bad:
+            return f"find {bad[0]} refused (runs programs or writes/deletes files)"
+    elif exe == "sed":
+        return _sed_problem(argv)
+    elif exe in {"rg", "grep"}:
+        for a in argv[1:]:
+            if a == "--pre" or a.startswith(("--pre=", "--hostname-bin")):
+                return f"{exe} {a.split('=')[0]} refused (runs a program)"
+    elif exe == "sort":
+        if any(a.startswith("--compress-program") for a in argv[1:]):
+            return "sort --compress-program refused (runs a program)"
+    elif exe == "jq":
+        if any(re.search(r"(?i)\benv\b|\$ENV|input_filename", a) for a in argv[1:]):
+            return "jq reading the environment is refused (secret access)"
+    elif exe in {"npm", "go", "cargo"}:
+        return _toolchain_problem(exe, argv, allow_shell, allow_network)
+    return None
 
 
 def verify_command(
@@ -345,14 +626,17 @@ def verify_command(
         if "no-preserve-root" in long_flags:
             return False, "refused: --no-preserve-root"
 
-    if exe == "git" and len(argv) > 1:
-        sub = argv[1].lower()
-        if sub in DENIED_GIT_SUBCOMMANDS:
-            return False, f"git subcommand denied: 'git {sub}'"
-        if sub == "push" and any(a in {"-f", "--force", "--force-with-lease"} for a in argv[2:]):
-            return False, "forced git push denied"
+    problem = _tool_rule_problem(exe, argv, allow_shell, allow_network)
+    if problem:
+        return False, problem
 
-    for arg in _path_arguments(argv):
+    path_args = _path_arguments(argv, root)
+    if exe == "sed":
+        # A sed script such as /x/d or /a/,/b/p is not a path. It was vetted above.
+        sed_script_texts = set(_sed_scripts(argv)[0])
+        path_args = [a for a in path_args if a not in sed_script_texts]
+
+    for arg in path_args:
         ok, reason = verify_path(
             arg,
             workspace_root=root,

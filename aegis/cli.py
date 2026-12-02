@@ -1,7 +1,7 @@
 """
 AegisKernel CLI: Static Security Auditor for AI Agent Codebases
-Scans agent tools and workflows for unauthorized syscalls, path traversals,
-and subshell escapes with zero external dependencies.
+Scans agent tools and workflows (static pattern checks) for unbounded shell, file and
+network use, path traversals and subshell escapes, with zero external dependencies.
 """
 
 import ast
@@ -38,7 +38,7 @@ VULNERABILITY_RULES = {
         "modules": [None],
         "severity": "MEDIUM",
         "description": "Dynamic file open() without capability boundary may expose host .env or private keys.",
-        "fix": "Use SecurityPolicy.strict(allowed_paths=['./workspace']) to confine openat syscalls."
+        "fix": "Use SecurityPolicy.strict(allowed_paths=['./workspace']) to confine file paths to a workspace."
     },
     "UNBOUNDED_FS_WRITE": {
         "calls": ["remove", "unlink", "rmdir", "rmtree"],
@@ -269,7 +269,7 @@ def export_html(target_dir, scanned_files, score, grade, findings, output_path):
     <div class="header">
         <div>
             <div class="title">🛡️ AegisKernel Agent Security Audit</div>
-            <div style="color: #94a3b8; font-size: 14px; margin-top: 4px;">Deterministic Capability & Syscall Boundary Verification</div>
+            <div style="color: #94a3b8; font-size: 14px; margin-top: 4px;">Deterministic Capability & Path Boundary Checks</div>
         </div>
         <div class="grade-box">
             <div class="card-label">Security Grade</div>

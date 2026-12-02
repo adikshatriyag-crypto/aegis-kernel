@@ -8,7 +8,7 @@ version = "0.6.1"
 authors = [
   { name="Aditya Verma", email="adikshatriyag@gmail.com" },
 ]
-description = "Deterministic Zero-Trust Security Runtime for Autonomous AI Agents"
+description = "A deterministic, argument-level guard for AI agent tool calls"
 readme = "README.md"
 requires-python = ">=3.9"
 classifiers = [

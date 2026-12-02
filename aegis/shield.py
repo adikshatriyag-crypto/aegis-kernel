@@ -20,6 +20,7 @@ class AegisShield:
         policy: Any = None,
         workspace_root: str = ".",
         assume_untrusted: bool = True,
+        allow_taint_override: bool = False,
     ):
         """
         assume_untrusted=True (default): every tool argument is treated as untrusted, so the
@@ -28,9 +29,18 @@ class AegisShield:
         assume_untrusted=False: only arguments that carry taint (``TaintedString``, see
         ``aegis.taint``) get the strict checks. Anything you did not mark as tainted is trusted,
         so use this only if you reliably mark all external input yourself.
+
+        allow_taint_override=False (default): an ``is_tainted`` keyword passed in a tool call can
+        only RAISE scrutiny (``is_tainted=True``). ``is_tainted=False`` is ignored, because tool
+        arguments are often chosen by the model, and a model that has been prompt-injected must
+        never be able to switch the checks off by passing that argument itself.
+
+        allow_taint_override=True: legacy behaviour, ``is_tainted=False`` skips the strict checks.
+        Use it only when YOUR code (not the model) decides what is trusted.
         """
         self.strict_mode = strict_mode
         self.assume_untrusted = assume_untrusted
+        self.allow_taint_override = allow_taint_override
         self.policy = policy
         self.workspace_root = workspace_root
         self._resolved_root = os.path.realpath(os.path.abspath(workspace_root))
@@ -83,7 +93,8 @@ class AegisShield:
     def _check_call(self, tool_func: Callable, args: tuple, kwargs: dict) -> None:
         start = time.perf_counter()
         explicit_taint = kwargs.get("is_tainted", None)
-        if explicit_taint is not None:
+        if explicit_taint is not None and (bool(explicit_taint) or self.allow_taint_override):
+            # True is always honoured (stricter). False only with allow_taint_override=True.
             tainted = bool(explicit_taint)
         elif self.assume_untrusted:
             tainted = True

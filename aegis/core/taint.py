@@ -1,7 +1,8 @@
 """
 AegisKernel Taint Tracking Engine
-Zero-Trust mathematical tracking of untrusted external payloads.
-Guarantees that malicious prompt injection strings cannot be 'laundered' through string operations.
+Tracks untrusted external payloads. Taint is carried through the common string
+operations covered by the tests (+, slicing, *, lower, upper, strip, replace, split).
+It is best-effort: other operations (for example f-strings or str.format) can drop it.
 """
 
 import uuid

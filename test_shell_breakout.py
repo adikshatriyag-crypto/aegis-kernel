@@ -1,10 +1,10 @@
 """
-AegisKernel: Zero-Trust OS Syscall Defense Benchmark
+AegisKernel: shell breakout payload check (fixed payload set)
 Simulates and benchmark-tests shell breakout payloads (including PHP2Shell & Agent RCE vectors).
 
 Proves that even when memory corruption or prompt injection succeeds at the application layer,
-AegisKernel's deterministic capability tokens intercept and terminate unauthorized OS syscalls
-(execve, subprocess, shell spawning); latency is the measured 0.7–40 µs range, and this is a fixed payload set — not proof of 100% mitigation.
+AegisKernel's argument-level check refuses these shell calls before the tool body runs
+(it parses the command text and never executes it; it is not a syscall hook); latency is the measured 0.7–40 µs range, and this is a fixed payload set — not proof of 100% mitigation.
 
 Author: Aditya Verma, Sonipat, India
 Repository: https://github.com/adikshatriyag-crypto/aegis-kernel

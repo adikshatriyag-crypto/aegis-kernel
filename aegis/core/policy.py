@@ -1,6 +1,7 @@
 """
 AegisKernel Capability-Based Policy Engine
-Enforces strict capability matrices at the tool/syscall boundary.
+Enforces capability rules on tool-call arguments, before the tool body runs
+(argument level, above execve; not a syscall hook).
 """
 
 from enum import Enum, auto

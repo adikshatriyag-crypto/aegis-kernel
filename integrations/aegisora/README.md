@@ -1,6 +1,6 @@
 # 🛡️ Aegisora + AegisKernel Adapter
 
-> **Full-Stack AI Agent Defense:** Connecting Aegisora's action-level governance with AegisKernel's deterministic POSIX syscall execution boundary.
+> **Early integration.** Connects an action-level governance decision to AegisKernel's argument-level check (`aegis.core.guard.verify_command`). Phase 1 uses a small **mock** of Aegisora (no real Aegisora server is attached). Phase 2 is the real AegisKernel check: argument level, before the tool runs, not a syscall hook.
 
 ---
 
@@ -24,8 +24,8 @@ Autonomous AI coding agents (CrewAI, LangGraph, AutoGen, Claude Code) interact w
                  │    └───────────────────────────────┘
                  ▼
     ┌──────────────────────────┐
-    │    AEGISKERNEL LAYER     │  ◄── In-process Tool Interception (0.7–40 µs/call)
-    │  (Host Syscall Boundary) │      Intercepts execve, subprocess & file writes
+    │    AEGISKERNEL LAYER     │  ◄── In-process argument-level check
+    │  (Pre-execution check)   │      Refuses calls that break policy
     └────────────┬─────────────┘
                  │
         PASS     │    BREAKOUT / TAMPER DETECTED

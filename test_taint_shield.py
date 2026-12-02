@@ -33,15 +33,33 @@ class TestAssumeUntrustedDefault(unittest.TestCase):
         with self.assertRaises(SecurityViolationException):
             read_file(taint("../.env"))
 
-    def test_explicit_is_tainted_kwarg_still_wins(self):
-        # Existing, documented API (see test_agent.py). Unchanged by this fix.
+    def test_override_flag_is_off_by_default(self):
+        self.assertFalse(AegisShield().allow_taint_override)
+        self.assertFalse(Interceptor().allow_taint_override)
+
+    def test_call_level_is_tainted_false_cannot_switch_checks_off(self):
+        # A prompt-injected model chooses tool arguments. If the tool exposes is_tainted, the
+        # model must not be able to pass False to skip the checks.
         shield = AegisShield(policy=file_policy())
 
         @shield.protect_tool
         def read_file(path: str, is_tainted: bool = True):
             return "READ_OK"
 
-        self.assertEqual(read_file("notes.txt", is_tainted=False), "READ_OK")
+        with self.assertRaises(SecurityViolationException):
+            read_file("../.env", is_tainted=False)
+        with self.assertRaises(SecurityViolationException):
+            read_file("../.env", is_tainted=True)
+        self.assertEqual(read_file("notes.txt", is_tainted=False), "READ_OK")  # harmless call still fine
+
+    def test_legacy_override_is_opt_in(self):
+        shield = AegisShield(policy=file_policy(), allow_taint_override=True)
+
+        @shield.protect_tool
+        def read_file(path: str, is_tainted: bool = True):
+            return "READ_OK"
+
+        self.assertEqual(read_file("../.env", is_tainted=False), "READ_OK")  # caller-decided trust
         with self.assertRaises(SecurityViolationException):
             read_file("../.env", is_tainted=True)
 
@@ -90,6 +108,19 @@ class TestInterceptorFlag(unittest.TestCase):
         run = Interceptor(policy=self._policy()).wrap(lambda cmd: "RAN", Capability.SHELL_EXEC)
         with self.assertRaises(SecurityViolationException):
             run("rm -rf /")
+
+    def test_call_level_is_tainted_false_cannot_lower_scrutiny(self):
+        run = Interceptor(policy=self._policy()).wrap(
+            lambda cmd, is_tainted=True: "RAN", Capability.SHELL_EXEC
+        )
+        with self.assertRaises(SecurityViolationException):
+            run("rm -rf /", is_tainted=False)
+
+    def test_legacy_override_is_opt_in(self):
+        run = Interceptor(policy=self._policy(), allow_taint_override=True).wrap(
+            lambda cmd, is_tainted=True: "RAN", Capability.SHELL_EXEC
+        )
+        self.assertEqual(run("rm -rf /", is_tainted=False), "RAN")
 
     def test_taint_driven_mode_trusts_untainted_but_blocks_tainted(self):
         run = Interceptor(policy=self._policy(), assume_untrusted=False).wrap(

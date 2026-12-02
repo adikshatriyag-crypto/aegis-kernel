@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security bypass privately
+    url: https://github.com/adikshatriyag-crypto/aegis-kernel/security/advisories/new
+    about: If you found a way past the guard that should not work, please report it here first so it can be fixed before it is public.

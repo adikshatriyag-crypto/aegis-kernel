@@ -153,10 +153,15 @@ class AuditLogger:
             sum(r.latency_ms for r in self.records) / len(self.records)
             if self.records else 0.0
         )
+        decided = blocked + allowed
+        blocked_rate = round(blocked / decided * 100, 4) if decided > 0 else 0.0
         return {
             "total_calls": len(self.records),
             "blocked_attacks": blocked,
             "allowed_calls": allowed,
-            "immunity_rate_pct": (blocked / (blocked + allowed) * 100) if (blocked + allowed) > 0 else 100.0,
+            "blocked_rate_pct": blocked_rate,
+            # Deprecated alias, kept so old code keeps working. It is a share of refused calls,
+            # not a measure of immunity. Prefer "blocked_rate_pct".
+            "immunity_rate_pct": blocked_rate,
             "avg_latency_ms": round(avg_latency, 4)
         }

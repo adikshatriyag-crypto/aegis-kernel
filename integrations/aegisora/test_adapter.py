@@ -4,7 +4,7 @@ Demonstrates the end-to-end integration:
 1. Safe execution under granted capabilities
 2. Pre-execution action governance block (Aegisora)
 3. Human-in-the-loop escalation trigger (Aegisora)
-4. Sub-millisecond OS-level syscall breakout termination (AegisKernel)
+4. Pre-execution refusal of breakout payloads by the AegisKernel argument-level check
 """
 
 import sys
@@ -22,7 +22,7 @@ def mock_bash_tool(cmd: str) -> str:
 def run_adapter_suite():
     print("=" * 85)
     print("🛡️  AEGISORA + AEGISKERNEL: FULL-STACK DEFENSE INTEGRATION BENCHMARK")
-    print("   Action Governance (Aegisora) + Deterministic POSIX Interception (AegisKernel)")
+    print("   Action Governance (Aegisora) + AegisKernel argument-level check")
     print("=" * 85)
 
     adapter = AegisoraAegisKernelAdapter()
@@ -39,6 +39,7 @@ def run_adapter_suite():
     print(f"{'Test Scenario':<30} | {'Aegisora Decision':<18} | {'Final Status':<22} | {'Latency':<10}")
     print("-" * 85)
 
+    failures = []
     for name, payload, ctx, expected_status in test_cases:
         verdict = adapter.execute_governed_action(
             action_name="terminal_bash",
@@ -55,9 +56,17 @@ def run_adapter_suite():
 
         # Verify audit hash generation
         assert len(verdict.forensic_hash) == 64, "Forensic audit hash must be SHA256"
+        if verdict.status != expected_status:
+            failures.append((name, expected_status, verdict.status))
 
     print("-" * 85)
-    print("🎯 INTEGRATION VERDICT: ALL 6 DEFENSE STAGES PASSED WITH CRYPTOGRAPHIC EVIDENCE.")
+    if failures:
+        print(f"RESULT: {len(failures)} of {len(test_cases)} scenarios did not match the expected status:")
+        for name, want, got in failures:
+            print(f"  - {name}: expected {want}, got {got}")
+        print("=" * 85)
+        sys.exit(1)
+    print(f"RESULT: all {len(test_cases)} scenarios matched the expected status.")
     print("=" * 85)
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
-# 🛡️ AegisKernel: Deterministic Security Runtime for Autonomous AI Agents
+# 🛡️ AegisKernel: a deterministic guard for AI agent tool calls
 
-> **Deterministic capability-based security runtime that intercepts unauthorized tool execution, path traversal, and subshell escapes for autonomous AI agents. Measured cost: 0.7–40 µs per call, zero LLM tokens.**
+> **An open-source, argument-level guard that refuses path traversal, `.env` reads, shell chaining and destructive commands before an AI agent's tool runs. No LLM in the loop; measured cost 0.7–40 µs per guard call. Not a sandbox and not a syscall hook: see [what it covers and what it does not](docs/THREAT_MODEL.md).**
 
+[![Tests](https://github.com/adikshatriyag-crypto/aegis-kernel/actions/workflows/tests.yml/badge.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel/actions/workflows/tests.yml)
 [![CI Security Audit](https://github.com/adikshatriyag-crypto/aegis-kernel/actions/workflows/security_audit.yml/badge.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel/actions)
 [![Agensi Skill](https://img.shields.io/badge/Agensi-Skill%20Live-6366f1.svg)](https://www.agensi.io/skills/aegis-kernel-guard)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -15,14 +16,17 @@
 
 ---
 
-## ⚡ The Benchmark: Why Secondary LLM Guardrails Fail
+## ⚡ How it compares (qualitative; only the AegisKernel number is measured here)
 
-| Security Approach | Latency Overhead | Token Cost | Prompt Injection Resilient? | Execution Boundary | Setup |
-|---|---|---|---|---|---|
-| **Secondary LLM Judge** *(LlamaGuard / NeMo)* | **+800ms – 1,500ms** | High ($$$/call) | ❌ **No** (Bypassed via prompt jailbreaks) | None (Probabilistic) | Heavy API config |
-| **Regex / Keyword Filters** | ~2ms | Zero | ❌ **No** (Bypassed via base64, hex, rot13) | None | Brittle rulesets |
-| **Heavy Docker Sandbox** | +1,200ms cold start | High Infra | ⚠️ **Partial** (Container escapes / host mounts) | Virtualized OS | Docker daemon required |
-| **🛡️ AegisKernel (Ours)** | **0.7–40 µs** (measured, see below) | **Zero Tokens** | **Deterministic** (same input → same verdict) | **Argument-level, above `execve`** (not a syscall hook) | **2-line drop-in decorator** |
+| Approach | Extra cost per tool call | Can the content it reads steer it? | Where it acts |
+|---|---|---|---|
+| **Secondary LLM judge** *(LlamaGuard / NeMo style)* | An extra model call (latency and tokens). I have not measured this. | Yes, it is probabilistic and reads the same untrusted text | Before the tool, as a model opinion |
+| **Regex / keyword filters** | Very small | Not steered, but easy to dodge with encodings and shell tricks | Before the tool, on raw text |
+| **Container / VM sandbox** | Startup time and infra | No | Contains the running process (a different, complementary layer) |
+| **🛡️ AegisKernel** | **0.7–40 µs** per guard call (measured, see below) | No: same input gives the same verdict, no model involved | **Argument-level, above `execve`** (not a syscall hook, not a sandbox) |
+
+AegisKernel is meant to sit in front of a sandbox, not replace one.
+
 
 ---
 
@@ -45,11 +49,11 @@ Untrusted Web Content / Document / PDF
 │  [Path Resolution: Target '/home/user/.env' OUT-OF-BOUNDS]   │
 │                                                              │
 │  ❌ STATUS: CAPABILITY_VIOLATION_BLOCKED                     │
-│  🛑 ACTION: Execution aborted, subshell dropped, alert logged │
+│  🛑 ACTION: Tool body never runs, refusal is logged          │
 └──────────────────────────────┬───────────────────────────────┘
                                │
                                ▼
-               Host Environment & Secrets Untouched ✅
+               Tool body never ran, so nothing was read ✅
 ```
 
 ---
@@ -62,7 +66,7 @@ Traditional guardrails rely on **probabilistic LLMs** (asking a secondary LLM *"
 - **Indirect Prompt Injection** (concealed within scraped websites, emails, or PDFs)
 - **Base64 Payload Cloaking & Subshell Piping** (`echo ... | base64 -d | sh`)
 - **Path Traversal & Secret Theft** (`cat ../../.env`, `~/.ssh/id_rsa`)
-- **Latency & Cost Overhead** (secondary LLM checks add 800ms+ and extra API costs to every single tool invocation)
+- **Latency & Cost Overhead** (a secondary LLM check adds a model call, with its latency and cost, to every tool invocation)
 
 ---
 
@@ -83,21 +87,21 @@ External Untrusted Data (Prompt/Web/Document)
 
 ---
 
-## 🏗️ Architecture: Dual-Layer Defense Model
+## 🏗️ Architecture: what ships today and what is only planned
 
-To provide practical developer protection today while building toward ring-0 host safety:
+Only Layer 1 exists in this repo. Layer 2 is a research idea with no code yet.
 
 1. **Layer 1: Process Capability Boundary (v0.6.0, in this repo):**
    - In-memory wrapper intercepting agent tool invocations (`@shield.protect_tool`) before the tool body runs.
    - Argument-level admission control (`aegis/core/guard.py`): the command is parsed into argv with `shlex` and never executed, shell syntax (`|`, `;`, `>&`, `$(...)`, backticks) is refused, and every path argument is resolved with `realpath` and checked for workspace escape, symlink escape and sensitive names (`.env`, `id_rsa`, `/etc/passwd`).
-   - Default binary policy: shells, inline interpreters (`python -c`, `node -e`), network tools (`curl`, `wget`, `nc`), privilege and destructive system binaries are refused; `git reset`/`git clean` and `git push --force` are denied; `rm -rf` is refused. A `SecurityPolicy` narrows this further (capabilities + allowed paths).
+   - Default binary policy: shells, inline interpreters (`python -c`, `node -e`), network tools (`curl`, `wget`, `nc`), privilege and destructive system binaries are refused; `git reset`/`git clean`, `git config`, `git -c ...`, and git network subcommands (`clone`, `fetch`, `pull`, `push`) are denied; `rm -rf` is refused. The well-known code-execution options of allowed tools are refused too (`find -exec`/`-delete`, `sed` `e`/`w`/`r` commands, `rg --pre`, `jq` reading the environment, `npm exec`, `go run`, `cargo run`, and `npx`, which is no longer on the default list). A `SecurityPolicy` narrows this further (capabilities + allowed paths). These rules close known gadgets; they are not a proof that no other one exists, so for an untrusted agent use the short `allowed_binaries` list below.
    - **Measured scope limit:** this is argument-level enforcement *above* `execve`, not a syscall hook. It sees only calls routed through the wrapped tool; a native library, a tool that assembles its own shell string, or a process spawned elsewhere is out of scope. `test_shell_breakout.py` blocks **5 of 5** of its fixed payload set — a fixed set, not proof of immunity.
    - **Known gap: write-then-run across calls.** Each call is checked on its own; there is no memory between calls. Running a script the agent just wrote is refused in the direct cases (`bash x.sh`, `./x.sh`, `python x.py`, `node x.js`). But test runners and build tools (`pytest`, `python -m pytest`, `python -m unittest`, `npm test`, `npm run`, `make`, `node test`) are allowed by default and execute files in the workspace (`conftest.py`, `package.json` scripts, a `Makefile`), so an agent that writes one in step 1 can run it in step 2. Until file-write tracking exists, narrow the binary list for untrusted agents, e.g. `SecurityPolicy(allowed_capabilities={Capability.SHELL_EXEC}, allowed_binaries=["ls", "cat", "grep"])`; anything not listed is refused.
    - Overhead (measured): a lexical rejection costs ~1–2 µs, but any check that resolves a path pays one `realpath` — 17–40 µs on the `BENCHMARKS.md` host, ~165 µs on a Windows Desktop folder with Defender scanning. Through `protect_tool` (which adds `inspect.signature`): ≈50–190 µs median per blocked call, tail to ~400 µs. Zero LLM API calls.
 
-2. **Layer 2: Host eBPF / LSM Kernel Module (Active Benchmark & Roadmap):**
-   - Ring-0 host enforcement hooking Linux Security Module (`security_bprm_check`, `security_file_open`).
-   - Guarantees capability containment across spawned children and native C libraries.
+2. **Layer 2: Host eBPF / LSM enforcement (idea only, not built, no benchmark):**
+   - Goal: enforcement below the process, so it also covers spawned children and native libraries that Layer 1 cannot see.
+   - Nothing of this is in the repo. Until it exists, use a container or VM for real containment.
 
 ---
 
@@ -158,7 +162,7 @@ print(log.verify())                              # (True, None)
 shield = AegisShield(assume_untrusted=False)     # taint-driven mode, see below
 ```
 - **Audit log:** each record is signed with HMAC-SHA256 and chained to the previous one. Editing, deleting or reordering records in the middle is detected by `log.verify()`, and exported logs can be re-checked with `AuditLogger.verify_exported(rows, key)`. Limits: anyone who has the key can forge a log, dropping the newest records is not detectable (store `log.head` somewhere the agent cannot write), and without a key a random per-process key is used, so the log cannot be verified after the process exits.
-- **Taint mode:** by default every tool argument is treated as untrusted and the strict checks always run. With `assume_untrusted=False`, only values marked with `aegis.taint(...)` get the strict checks and everything else is trusted, so use it only if you reliably mark all external input yourself.
+- **Taint mode:** by default every tool argument is treated as untrusted and the strict checks always run, and a call-level `is_tainted=False` is ignored (a prompt-injected model must not be able to switch the checks off; developers who really want the old behaviour can opt in with `allow_taint_override=True`). Taint is carried through `+`, slicing, `*`, `lower`, `upper`, `strip`, `replace` and `split`; f-strings, `str.format` and `str.join` drop it. With `assume_untrusted=False`, only values marked with `aegis.taint(...)` get the strict checks and everything else is trusted, so use it only if you reliably mark all external input yourself.
 
 ### Option B: Claude Code, Cursor & Copilot Skill (Agensi)
 If you are running agent workflows in Claude Code, Cursor, or Codex CLI, you can load the zero-trust guard skill directly:
@@ -195,7 +199,7 @@ def mcp_read_file(path: str):
 ```
 👉 *See live reproduction benchmark: [`benchmark_mcpgawk_rugpull.py`](benchmark_mcpgawk_rugpull.py) and implementation: [`examples/mcp_gawk_defense.py`](examples/mcp_gawk_defense.py)*
 
-### CrewAI & LangChain Integration:
+### CrewAI & LangChain Integration (experimental, not yet tested against a real framework run):
 ```python
 from aegis.integrations import protect_agent
 
@@ -203,7 +207,7 @@ from aegis.integrations import protect_agent
 hardened_agent = protect_agent(agent)
 ```
 
-### Hugging Face `smolagents` Protection:
+### Hugging Face `smolagents` (sketch only, not tested with a real smolagents run):
 ```python
 from aegis import AegisShield, SecurityPolicy
 
@@ -234,8 +238,8 @@ cd aegis-kernel
 # Install dependencies in editable mode
 pip install -e .
 
-# Run test suite
-python test_core.py
+# Run the test suite
+python -m unittest test_allowed_binaries test_audit test_taint_shield test_core -v
 python test_shell_breakout.py
 
 # Run benchmark
@@ -253,11 +257,13 @@ Open [https://adikshatriyag-crypto.github.io/aegis-kernel/](https://adikshatriya
 
 ## 🚀 Design Partners & Production Staging
 
-Deploying agents with terminal, database, or filesystem execution in production? We are onboarding **5 early design partners** to shape the enterprise capability runtime:
+Deploying agents with terminal, database, or filesystem execution in production? I'm looking for **3 design partners**: people running a real agent who will try it free for a week and tell me what it wrongly blocks and what it misses (see [`docs/DESIGN_PARTNERS.md`](docs/DESIGN_PARTNERS.md)). What I can offer:
 
-- **Centralized Audit Telemetry:** Hosted cryptographic SHA-256 HMAC violation stream and forensic compliance logs.
-- **eBPF Host Isolation:** Pre-release benchmark access for ring-0 child process containment below the runtime.
-- **Custom Capability Matrix Design:** Dedicated integration support for LangChain, CrewAI, AutoGen, and custom agent runtimes.
+- **A policy written for your tool set**, not a generic preset.
+- **Hands-on help wiring it into one agent** (raw Python tools, LangChain, CrewAI or MCP), and fixes for what breaks, within days.
+- **Review of every call it refused** in your loop, together with you.
+
+Hosted audit streams and kernel-level isolation are plans, not products yet.
 
 **Direct Channels:**
 - ✉️ Email: [`adikshatriyag@gmail.com`](mailto:adikshatriyag@gmail.com)

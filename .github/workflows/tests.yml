@@ -1,0 +1,44 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  unittest:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest ]
+        python-version: [ "3.9", "3.10", "3.11", "3.12", "3.13" ]
+        include:
+          - os: windows-latest
+            python-version: "3.9"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: windows-latest
+            python-version: "3.13"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Unit tests (this is the gate)
+        run: python -m unittest test_allowed_binaries test_audit test_taint_shield test_core test_guard_hardening -v
+
+      - name: Smoke - 60-second demo runs
+        run: python examples/try_it.py
+
+      - name: Smoke - Aegisora adapter scenarios match expected statuses
+        run: python -m integrations.aegisora.test_adapter
+
+      - name: Smoke - skill engine self-check (Linux only)
+        if: runner.os == 'Linux'
+        run: python aegis-security-skill/scripts/verify_sandbox.py
