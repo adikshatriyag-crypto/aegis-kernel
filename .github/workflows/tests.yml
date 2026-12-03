@@ -14,8 +14,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # ubuntu-latest is Ubuntu 26.04, which has no Python 3.9 build for setup-python.
+        # Python 3.9 is covered by the Windows job below (and was run locally on Linux).
         os: [ ubuntu-latest ]
-        python-version: [ "3.9", "3.10", "3.11", "3.12", "3.13" ]
+        python-version: [ "3.10", "3.11", "3.12", "3.13" ]
         include:
           - os: windows-latest
             python-version: "3.9"
