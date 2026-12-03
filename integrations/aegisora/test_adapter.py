@@ -10,6 +10,13 @@ Demonstrates the end-to-end integration:
 import sys
 import os
 
+# Windows consoles are often cp1252 and cannot print the emoji used in this report.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 # Add parent path to allow direct execution
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
