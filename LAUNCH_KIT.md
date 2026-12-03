@@ -59,7 +59,7 @@ I wrote a small open-source guard that checks tool-call arguments deterministica
 - Root Destruction (rm -rf): no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
 - Command Chaining Hijack: no guard: payload executes ❌ | Aegis: refused before spawn 🛡️
 
-(4/4 blocked. These are stand-in tools in `benchmark_crewai.py`, not a real CrewAI run. I have not yet tested it on a real CrewAI or LangChain agent. Per-call cost is a measured range of 0.7–40 µs, see BENCHMARKS.md.)
+(4/4 blocked. These are stand-in tools in `benchmark_crewai.py`, not a real CrewAI run. The LangChain tool wrappers are checked against the real langchain-core in CI; I have not yet tested a full agent loop or a real CrewAI run. Per-call cost is a measured range of 0.7–40 µs, see BENCHMARKS.md.)
 
 How it works:
 The command is parsed with shlex and never executed, shell syntax is refused, every path is resolved with realpath and checked against an allowed workspace, and a default policy denies shells, inline interpreters and network tools.

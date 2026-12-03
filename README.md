@@ -199,11 +199,30 @@ def mcp_read_file(path: str):
 ```
 👉 *See live reproduction benchmark: [`benchmark_mcpgawk_rugpull.py`](benchmark_mcpgawk_rugpull.py) and implementation: [`examples/mcp_gawk_defense.py`](examples/mcp_gawk_defense.py)*
 
-### CrewAI & LangChain Integration (experimental, not yet tested against a real framework run):
+### LangChain (tool level: checked against the real `langchain-core`; full agent loop: not yet tested)
+```python
+from langchain_core.tools import tool
+from aegis import secure_tools
+
+@tool
+def run_shell(command: str) -> str:
+    """Run a shell command."""
+    ...
+
+tools = secure_tools([run_shell])   # give these tools to your agent instead of the originals
+```
+`secure_tools`, `wrap_langchain_tool` and `AegisSecurityCallbackHandler` are checked by a CI job (it runs on every push that touches the code)
+([`real_langchain_check.py`](real_langchain_check.py), no API key, no model) against the real `langchain-core`,
+for sync and async tools, on Linux and Windows: bad calls are refused and normal calls pass. The first run used
+langchain-core 1.7.7 on Python 3.10, plus the latest release at that time on Python 3.13 and on Windows with 3.12.
+
+**Not yet tested:** a full agent where a model picks the tools (`AgentExecutor`, LangGraph) and `protect_agent`.
+
+### CrewAI (experimental, not tested against a real CrewAI run):
 ```python
 from aegis.integrations import protect_agent
 
-# Pass your existing CrewAI or LangChain agent instance
+# Pass your existing CrewAI agent instance
 hardened_agent = protect_agent(agent)
 ```
 

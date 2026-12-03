@@ -69,11 +69,14 @@ test uses a fixed set of payloads: it is a regression check, not proof of immuni
    deleting or reordering records in the middle is detected by `verify()`. Whoever holds the key can forge a log,
    dropping the newest records is only detectable if the head signature is stored elsewhere, and without
    `AEGIS_AUDIT_KEY` the key is ephemeral.
-10. **Python only, and the framework adapters are experimental.** Testing the LangChain adapter against
+10. **Python only, and most framework adapters are experimental.** Testing the LangChain adapter against
     LangChain-shaped stand-in tools found that a command passed as a keyword argument to a generic
     `_run(self, *args, **kwargs)` was not checked at all. That is fixed and covered by tests in
-    `test_guard_hardening.py`. `real_langchain_check.py` runs the adapter against the LangChain you have
-    installed; until a real-framework run is recorded here, treat the adapters as experimental. The CrewAI
+    `test_guard_hardening.py`. The LangChain tool wrappers (`secure_tools`, `wrap_langchain_tool`, the callback
+    handler) are now checked against the real `langchain-core` by `real_langchain_check.py`, run by
+    `.github/workflows/langchain-real.yml` (sync and async tools; first run with langchain-core 1.7.7 on Python 3.10
+    and the then-latest release on Python 3.13 and Windows). That check does not cover a full agent where a model
+    picks the tools, LangGraph, or `protect_agent`. CrewAI, smolagents and MCP remain experimental, and the CrewAI
     numbers in the README come from stand-in tools.
 11. **Numbers are host-dependent.** The latency range is measured on specific machines (see
     `aegis-security-skill/references/BENCHMARKS.md`). A check that resolves a path pays for one `realpath`.
