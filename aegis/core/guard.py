@@ -11,7 +11,8 @@ import inspect
 import os
 import re
 import shlex
-from typing import Any, Iterable, List, Mapping, Optional, Sequence, Tuple
+from collections.abc import Mapping
+from typing import Any, Iterable, List, Optional, Sequence, Tuple
 
 COMMAND_PARAMS: Tuple[str, ...] = (
     "command",
@@ -689,16 +690,69 @@ def verify_generic_payload(
     return True, "OK"
 
 
+# Parameters that frameworks inject into tool calls themselves (LangChain's RunnableConfig and
+# callback manager). Their dict values are not chosen by the model and are not inspected.
+FRAMEWORK_PARAMS = frozenset({"config", "run_manager", "callbacks"})
+MAX_ARG_DEPTH = 4
+
+
+def _expand_value(name: str, value: Any, depth: int = 0):
+    """Yield ``(name, value)`` pairs, descending into dicts and lists that contain dicts/lists.
+
+    Keys of a nested dict become parameter names, so ``{"command": "..."}`` is recognised as a
+    command and ``{"path": "..."}`` as a path, exactly like top-level arguments.
+    """
+    if isinstance(value, Mapping):
+        if depth >= MAX_ARG_DEPTH:
+            return
+        for key, inner in value.items():
+            yield from _expand_value(str(key), inner, depth + 1)
+    elif isinstance(value, (list, tuple, set, frozenset)) and any(
+        isinstance(item, (Mapping, list, tuple, set, frozenset)) for item in value
+    ):
+        if depth >= MAX_ARG_DEPTH:
+            return
+        for item in value:
+            yield from _expand_value(name, item, depth + 1)
+    else:
+        yield name, value
+
+
 def _bind_arguments(func: Any, args: tuple, kwargs: dict) -> List[Tuple[str, Any]]:
+    """Return ``(parameter_name, value)`` pairs for a call.
+
+    ``**kwargs`` and ``*args`` are flattened: the keys of ``**kwargs`` become parameter names
+    (so ``command=...`` is recognised as a command even when the function signature is
+    ``def _run(self, *args, **kwargs)``, which is how LangChain tools are shaped), and the
+    items of ``*args`` become ``arg0``, ``arg1``, ... Nested dicts and lists of dicts are
+    expanded too (see ``_expand_value``).
+    """
+    raw: List[Tuple[str, Any]] = []
     try:
         sig = inspect.signature(func)
         bound = sig.bind(*args, **kwargs)
         bound.apply_defaults()
-        return [(k, v) for k, v in bound.arguments.items() if k != "is_tainted"]
     except (TypeError, ValueError):
-        items: List[Tuple[str, Any]] = [(f"arg{i}", v) for i, v in enumerate(args)]
-        items.extend((k, v) for k, v in kwargs.items() if k != "is_tainted")
-        return items
+        raw = [(f"arg{i}", v) for i, v in enumerate(args)]
+        raw.extend((k, v) for k, v in kwargs.items() if k != "is_tainted")
+    else:
+        for name, value in bound.arguments.items():
+            if name == "is_tainted":
+                continue
+            kind = sig.parameters[name].kind
+            if kind is inspect.Parameter.VAR_KEYWORD:
+                raw.extend((k, v) for k, v in value.items() if k != "is_tainted")
+            elif kind is inspect.Parameter.VAR_POSITIONAL:
+                raw.extend((f"arg{i}", v) for i, v in enumerate(value))
+            else:
+                raw.append((name, value))
+
+    items: List[Tuple[str, Any]] = []
+    for name, value in raw:
+        if name.lower() in FRAMEWORK_PARAMS and isinstance(value, Mapping):
+            continue
+        items.extend(_expand_value(name, value))
+    return items
 
 
 def _iter_strings(value: Any):
@@ -721,9 +775,14 @@ def inspect_tool_call(
     strict_mode: bool = True,
     sensitive_patterns: Sequence[str] = DEFAULT_SENSITIVE_PATTERNS,
     is_tainted: bool = True,
+    tool_name: Optional[str] = None,
 ) -> Tuple[bool, str, str]:
-    """Evaluate a wrapped tool call and return ``(allowed, reason, violation_type)``."""
-    tool_name = getattr(tool_func, "__name__", str(tool_func)).lower()
+    """Evaluate a wrapped tool call and return ``(allowed, reason, violation_type)``.
+
+    ``tool_name`` overrides the function name used for the "is this a shell / file tool" hints,
+    for example the LangChain tool's own ``name`` instead of the generic ``_run``.
+    """
+    tool_name = (tool_name or getattr(tool_func, "__name__", str(tool_func))).lower()
     allowed_paths = getattr(policy, "allowed_paths", None)
     allowed_caps = getattr(policy, "allowed_capabilities", None)
     allow_tainted = getattr(policy, "allow_tainted_execution", False)

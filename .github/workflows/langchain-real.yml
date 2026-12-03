@@ -1,0 +1,62 @@
+name: LangChain real check
+
+# Runs real_langchain_check.py against the latest real langchain-core: no API key, no
+# model, the tools only return text. Kept separate from "Tests" so an experimental
+# adapter cannot turn the main badge red. The result is also written to the run summary.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "aegis/**"
+      - "real_langchain_check.py"
+      - ".github/workflows/langchain-real.yml"
+  workflow_dispatch:
+
+jobs:
+  real-langchain:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.10"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.12"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install langchain-core
+        run: python -m pip install langchain-core
+
+      - name: Run the real LangChain check
+        shell: bash
+        run: |
+          set +e
+          python real_langchain_check.py | tee check.txt
+          code=${PIPESTATUS[0]}
+          {
+            echo "### ${{ matrix.os }} / Python ${{ matrix.python-version }}"
+            echo '```'
+            cat check.txt
+            echo '```'
+            echo "<details><summary>Full log</summary>"
+            echo
+            echo '```'
+            cat real_langchain_check_output.txt 2>/dev/null || true
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $code

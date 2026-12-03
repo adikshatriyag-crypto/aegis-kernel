@@ -90,7 +90,9 @@ class AegisShield:
             self._raise_blocked(tool_name, reason, str(input_str), vtype, start)
         self.allowed_count += 1
 
-    def _check_call(self, tool_func: Callable, args: tuple, kwargs: dict) -> None:
+    def _check_call(
+        self, tool_func: Callable, args: tuple, kwargs: dict, name: Optional[str] = None
+    ) -> None:
         start = time.perf_counter()
         explicit_taint = kwargs.get("is_tainted", None)
         if explicit_taint is not None and (bool(explicit_taint) or self.allow_taint_override):
@@ -111,29 +113,35 @@ class AegisShield:
             strict_mode=self.strict_mode,
             sensitive_patterns=self.sensitive_patterns,
             is_tainted=tainted,
+            tool_name=name,
         )
         if not allowed:
             all_inputs = " ".join(
                 [str(a) for a in args] + [f"{k}={v}" for k, v in kwargs.items()]
             )
-            tool_name = getattr(tool_func, "__name__", str(tool_func))
+            tool_name = name or getattr(tool_func, "__name__", str(tool_func))
             self._raise_blocked(tool_name, reason, all_inputs, vtype, start)
         self.allowed_count += 1
 
-    def protect_tool(self, tool_func: Callable) -> Callable:
-        """Decorator to wrap any AI agent tool with deterministic argument-level checks."""
+    def protect_tool(self, tool_func: Callable, name: Optional[str] = None) -> Callable:
+        """Decorator to wrap any AI agent tool with deterministic argument-level checks.
+
+        ``name`` is optional. Pass the framework's tool name (for example a LangChain tool's
+        ``.name``) when ``tool_func`` is a generic method such as ``_run``, so a tool called
+        "terminal" or "read_file" is recognised by its name.
+        """
         if inspect.iscoroutinefunction(tool_func):
 
             @functools.wraps(tool_func)
             async def async_wrapper(*args, **kwargs):
-                self._check_call(tool_func, args, kwargs)
+                self._check_call(tool_func, args, kwargs, name)
                 return await tool_func(*args, **kwargs)
 
             return async_wrapper
 
         @functools.wraps(tool_func)
         def wrapper(*args, **kwargs):
-            self._check_call(tool_func, args, kwargs)
+            self._check_call(tool_func, args, kwargs, name)
             return tool_func(*args, **kwargs)
 
         return wrapper

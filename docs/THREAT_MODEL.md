@@ -69,10 +69,18 @@ test uses a fixed set of payloads: it is a regression check, not proof of immuni
    deleting or reordering records in the middle is detected by `verify()`. Whoever holds the key can forge a log,
    dropping the newest records is only detectable if the head signature is stored elsewhere, and without
    `AEGIS_AUDIT_KEY` the key is ephemeral.
-10. **Python only, and the framework adapters are experimental.** The LangChain adapter and `protect_agent` have
-    not been verified against a real framework run yet. The CrewAI numbers in the README come from stand-in tools.
+10. **Python only, and the framework adapters are experimental.** Testing the LangChain adapter against
+    LangChain-shaped stand-in tools found that a command passed as a keyword argument to a generic
+    `_run(self, *args, **kwargs)` was not checked at all. That is fixed and covered by tests in
+    `test_guard_hardening.py`. `real_langchain_check.py` runs the adapter against the LangChain you have
+    installed; until a real-framework run is recorded here, treat the adapters as experimental. The CrewAI
+    numbers in the README come from stand-in tools.
 11. **Numbers are host-dependent.** The latency range is measured on specific machines (see
     `aegis-security-skill/references/BENCHMARKS.md`). A check that resolves a path pays for one `realpath`.
+12. **Only strings, lists, tuples and dicts are inspected.** Nested dicts and lists of dicts are expanded to
+    four levels and checked by key name (`command`, `path`, ...), and framework-injected `config`,
+    `run_manager` and `callbacks` dicts are skipped. Other argument types (custom objects, pydantic models,
+    bytes) and anything nested deeper are not inspected.
 
 ## 5. A sensible way to deploy it
 
