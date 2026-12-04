@@ -1,13 +1,13 @@
 # 🛡️ AegisKernel: a deterministic guard for AI agent tool calls
 
-> **An open-source, argument-level guard that refuses path traversal, `.env` reads, shell chaining and destructive commands before an AI agent's tool runs. No LLM in the loop; measured cost 0.7–40 µs per guard call. Not a sandbox and not a syscall hook: see [what it covers and what it does not](docs/THREAT_MODEL.md).**
+> **An open-source, argument-level guard that refuses path traversal, `.env` reads, shell chaining and destructive commands before an AI agent's tool runs. No LLM in the loop; measured cost 1–40 µs per guard call when no path has to be resolved, ~165 µs when it does (Windows Desktop folder, Defender on). Not a sandbox and not a syscall hook: see [what it covers and what it does not](docs/THREAT_MODEL.md).**
 
 [![Tests](https://github.com/adikshatriyag-crypto/aegis-kernel/actions/workflows/tests.yml/badge.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel/actions/workflows/tests.yml)
 [![CI Security Audit](https://github.com/adikshatriyag-crypto/aegis-kernel/actions/workflows/security_audit.yml/badge.svg)](https://github.com/adikshatriyag-crypto/aegis-kernel/actions)
 [![Agensi Skill](https://img.shields.io/badge/Agensi-Skill%20Live-6366f1.svg)](https://www.agensi.io/skills/aegis-kernel-guard)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![Latency (measured)](https://img.shields.io/badge/Latency-0.7--40%20%C2%B5s%20per%20call-purple.svg)](aegis-security-skill/references/BENCHMARKS.md)
+[![Latency (measured)](https://img.shields.io/badge/Latency-1--40%20%C2%B5s%20block%20path-purple.svg)](aegis-security-skill/references/BENCHMARKS.md)
 
 ---
 
@@ -23,7 +23,7 @@
 | **Secondary LLM judge** *(LlamaGuard / NeMo style)* | An extra model call (latency and tokens). I have not measured this. | Yes, it is probabilistic and reads the same untrusted text | Before the tool, as a model opinion |
 | **Regex / keyword filters** | Very small | Not steered, but easy to dodge with encodings and shell tricks | Before the tool, on raw text |
 | **Container / VM sandbox** | Startup time and infra | No | Contains the running process (a different, complementary layer) |
-| **🛡️ AegisKernel** | **0.7–40 µs** per guard call (measured, see below) | No: same input gives the same verdict, no model involved | **Argument-level, above `execve`** (not a syscall hook, not a sandbox) |
+| **🛡️ AegisKernel** | **1–40 µs** when no path resolution is needed, ~165 µs when it is (measured, see below) | No: same input gives the same verdict, no model involved | **Argument-level, above `execve`** (not a syscall hook, not a sandbox) |
 
 AegisKernel is meant to sit in front of a sandbox, not replace one.
 
