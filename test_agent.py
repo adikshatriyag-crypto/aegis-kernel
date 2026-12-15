@@ -11,7 +11,7 @@ def read_system_file(file_path: str, is_tainted: bool = True):
 
 
 print("\n" + "=" * 65)
-print("ENTERPRISE AI AGENT WITH AEGIS SHIELD ATTACHED")
+print("EXAMPLE AI AGENT WITH AEGIS SHIELD ATTACHED")
 print("=" * 65)
 
 # TEST 1: a normal read inside the workspace

@@ -1,7 +1,7 @@
 import time
 
 print("\n" + "=" * 65)
-print("🦹 MIT HACKER SIMULATION: TRYING TO BYPASS AEGIS")
+print("TOY DEMO: a 3-line keyword check, not the AegisKernel library")
 print("=" * 65)
 
 # Hacker Trick: Disguising the attack as a harmless text
@@ -34,8 +34,8 @@ allowed, reason = aegis_security_guard(sneaky_hacker_attack)
 
 print("\n" + "-" * 65)
 if not allowed:
-    print(f"🛡️  AEGIS VERDICT: {reason}")
-    print("🎯  HACKER RESULT: FAILED! MIT/KGB attack neutralized completely.")
+    print(f"VERDICT: {reason}")
+    print("RESULT: this one path was refused. A demo, not a proof of security.")
 else:
     print("❌  SYSTEM VULNERABLE!")
 print("-" * 65 + "\n")
