@@ -823,6 +823,7 @@ def inspect_tool_call(
                         val,
                         workspace_root=root,
                         allowed_paths=allowed_paths,
+                        allowed_binaries=getattr(policy, "allowed_binaries", None),
                         allow_sensitive=not enforce_taint_rules,
                         resolved_root=root,
                     )
@@ -883,6 +884,7 @@ def inspect_tool_input(
             input_str,
             workspace_root=root,
             allowed_paths=allowed_paths,
+            allowed_binaries=getattr(policy, "allowed_binaries", None),
             resolved_root=root,
         )
         return (ok, reason, "" if ok else "COMMAND_POLICY_VIOLATION")
