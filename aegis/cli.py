@@ -289,7 +289,7 @@ def export_html(target_dir, scanned_files, score, grade, findings, output_path):
         </div>
         <div class="card">
             <div class="card-label">Deterministic Protection</div>
-            <div class="card-value">AegisKernel v0.6.1</div>
+            <div class="card-value">AegisKernel v0.6.2</div>
         </div>
     </div>
 
